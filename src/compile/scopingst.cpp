@@ -130,7 +130,6 @@ void ScopingST::openFunctionScope(string name, int L1) {
         if (in_class) {
             currentScope->insert("this", SymbolTableEntry("this", 0, depth(currentScope), true));
             string scopeName = currentScope->enclosingScope->scope_name;
-            cout<<name<<" == "<<scopeName<<"?"<<endl;
             if (name == scopeName+"_"+scopeName) {
                 objectDefs[scopeName]->hasConstructor = true;
                 objectDefs[scopeName]->constructorIndex = constIdx;
