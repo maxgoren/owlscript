@@ -38,7 +38,6 @@ int Lexer::getNext(int state, char p) {
 Token Lexer::nextToken() {
     int state = 1;
     int last_match = 0;
-    bool in_quote = false;
     int start = buffer->markStart();
     int line_start = buffer->lineNo();
     string match;
@@ -66,29 +65,28 @@ bool Lexer::shouldSkip(char c) {
     return (c == ' ' || c == '\t' || c == '\r' || c == '\n'); 
 }
 
+void Lexer::skipNecessary(CharBuffer* buffer) {
+    while (!buffer->done()) {
+        if (shouldSkip(buffer->get())) {
+            buffer->advance();
+        } else {
+            break;
+        }
+    }
+}
+
 vector<Token> Lexer::lex(CharBuffer* buff) {
     buffer = buff;
     in_comment = false;
     vector<Token> tokens;
     while (!buffer->done()) { 
-        while (!buffer->done()) {
-            if (shouldSkip(buffer->get())) {
-                buffer->advance();
-            } else {
-                break;
-            }
-        }
-        Token next;
-        next = nextToken();
+        skipNecessary(buffer);
+        Token next = nextToken();
         if (next.getSymbol() != TK_EOI) {
             tokens.push_back(next);
             //cout<<"Recognized: {"<<tokens.back().line()<<":"<<tokens.back().column() <<"'"<<tokenStr[next.getSymbol()]<<","<<tokens.back().getString()<<"'}"<<endl;
         } else {
-            if (!in_comment)
-                cout<<buffer->get()<<"?"<<endl;
             buffer->advance();
-            if (!in_comment)
-                cout<<buffer->get()<<"?"<<endl;
         }
     }
     tokens.push_back(Token(TK_EOI, "<fin>"));

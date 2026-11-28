@@ -113,11 +113,11 @@ astnode* Parser::syntaxError(int curr_state, Token curr_token) {
 }
 
 bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
-    stack<int> backup;
-    stack<astnode*> semback;
+    stack<int> st_backup;
+    stack<astnode*> semantic_backup;
     while (action == PARSE_ERR && !st.empty()) {
-        backup.push(st.top());
-        semback.push(semStack.top());
+        st_backup.push(st.top());
+        semantic_backup.push(semStack.top());
         st.pop();
         semStack.pop();
         if (st.empty())
@@ -125,11 +125,11 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
         curr_state = st.top();
         action = getNext(actTab, curr_state, curr_token.getSymbol());
     }
-    if (st.empty()) {
-        while (!backup.empty()) {
-            semStack.push(semback.top()); semback.pop();
-            st.push(backup.top());
-            backup.pop();
+    if (st.empty() && action == PARSE_ERR) {
+        while (!st_backup.empty()) {
+            semStack.push(semantic_backup.top()); semantic_backup.pop();
+            st.push(st_backup.top());
+            st_backup.pop();
         }
         advance();
         curr_token = current();

@@ -49,7 +49,6 @@ struct GCItem : GCObject {
             case LIST: list = si.list; break;
             case CLASS: object = si.object; break;
             case REF: reference = si.reference; break;
-            case DICT: dict = si.dict; break;
         }
         type = si.type;
         kind = si.kind;
@@ -63,7 +62,6 @@ struct GCItem : GCObject {
                 case LIST: list = si.list; break;
                 case CLASS: object = si.object; break;
                 case REF: reference = si.reference; break;
-                case DICT: dict = si.dict; break;
             }
             type = si.type;
             kind = si.kind;

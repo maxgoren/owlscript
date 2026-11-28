@@ -76,12 +76,12 @@ class VM {
         void printInstruction(Instruction& inst);
         void printOperandStack() ;
         void printCallStack();
-        void init(vector<Instruction>& cp, int verbosity);
+        void init(const vector<Instruction>& cp, int verbosity);
     public:
         VM();
         ~VM();
         ConstPool* getConstPool();
-        void run(vector<Instruction>& cp, int verbosity);
+        void run(const vector<Instruction>& cp, int verbosity);
 };
 
 

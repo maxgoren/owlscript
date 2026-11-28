@@ -46,18 +46,18 @@ void repl(int vb) {
     VM vm;
     Compiler compiler(vb, vm.getConstPool());
     unsigned int lno = 0;
+    string input;
     printVersion();
-    while (looping) {
-        string input;
-        cout<<"Owlscript("<<lno++<<")> ";
-        getline(cin, input);
-        if (input == ".exit" || input == ".quit") {
-            looping = false;
+    cout<<"Owlscript("<<lno++<<")> ";
+    while (getline(cin, input)) {
+        if (input == ".exit" || input == ".quit" || input == "^D") {
+            break;
         } else {
             sb.init(input);
             vector<Instruction> code = compiler.compile(&sb);
             vm.run(code, vb);
         }
+        cout<<"Owlscript("<<lno++<<")> ";
     }
 }
 

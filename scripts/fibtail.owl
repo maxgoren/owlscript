@@ -1,0 +1,9 @@
+def fibTail(let p, let k, let q, let v) {
+    if (q == v) {
+        return p+k;
+    }
+    return fibTail(k, p+k, q+1, v);
+}
+for (x of [ 0 .. 10 ]) {
+    println fibTail(0,1, 0, x);
+}

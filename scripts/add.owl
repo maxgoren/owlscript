@@ -1,1 +1,6 @@
-println 1 + + 2;
+println 1 + * 2;
+let i := 2;
+while (i < 13 {
+	print i;
+	i := i + 1;
+}

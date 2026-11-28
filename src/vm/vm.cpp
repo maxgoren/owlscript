@@ -1,6 +1,6 @@
 #include "vm.hpp"
 #include "../compile/scopingst.hpp"
-void VM::init(vector<Instruction>& cp, int verbosity) {
+void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
     verbLev = verbosity;
@@ -36,7 +36,7 @@ ConstPool* VM::getConstPool() {
 }
 
 
-void VM::run(vector<Instruction>& cp, int verbosity) {
+void VM::run(const vector<Instruction>& cp, int verbosity) {
     init(cp, verbosity);
     running = true;
     while (running) {

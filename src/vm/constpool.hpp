@@ -6,10 +6,6 @@
 #include "closure.hpp"
 using namespace std;
 
-// the items stored in this table are _not_ considered 
-// roots for the GC. If an object was not reached during the mark phase it should be reclaimed 
-// as garbage
-
 class ConstPool {
     private:
     friend class GarbageCollector;

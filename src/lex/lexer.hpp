@@ -14,6 +14,7 @@ class Lexer {
         bool noisey;
         bool in_comment;
         bool shouldSkip(char ch);
+        void skipNecessary(CharBuffer* buffer);
         Token makeLexToken(TKSymbol symbol, char* text, int length);
         Token nextToken();
         int find(int curr, char p);
