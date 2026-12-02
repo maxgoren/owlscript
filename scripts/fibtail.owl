@@ -4,6 +4,10 @@ def fibTail(let p, let k, let q, let v) {
     }
     return fibTail(k, p+k, q+1, v);
 }
-for (x of [ 0 .. 10 ]) {
-    println fibTail(0,1, 0, x);
+
+def main() {
+    println fibTail(0,1,0,24);
+    for (x of [ 0 .. 10 ]) {
+        println fibTail(0,1, 0, x);
+    }
 }

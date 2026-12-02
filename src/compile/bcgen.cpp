@@ -23,6 +23,17 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs) {
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;
     genCode(n, false);
+    auto hasMain = symTable.lookup("main");
+    if (hasMain.addr != -1) {
+        emit(Instruction(ldglobal, hasMain.addr));
+        emit(Instruction(call, hasMain.constPoolIndex, 0, -1));
+    }
+    for (int i = 0; i < code.size()-1; i++) {
+        if (code[i].op == call && code[i+1].op == retfun) {
+            code[i].op = tcall;
+            cout<<"Tail call elimation at "<<i<<endl;
+        }
+    }
     if (noisey) {
         printByteCode();
         printConstPool();

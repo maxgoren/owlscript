@@ -123,6 +123,24 @@ void VM::closeBlock() {
     if (verbLev > 1) cout<<"Leaving scope."<<endl;
 }
 
+void VM::tailCall(Instruction& inst) {
+    int numArgs = inst.operand[1].intval;
+    int cpIdx = inst.operand[0].intval;
+    if (opstk[sp].type == OBJECT && opstk[sp].objval->type == CLOSURE) {
+        Closure* close = pop().objval->closure;
+        if (close != nullptr) {
+            for (int i = numArgs; i > 0; i--) {
+                callstk->locals[i] = pop();
+            }
+            callstk->locals[0] = close;
+            ip = close->func.start_ip;
+            return;
+        }
+    }
+    cout <<"Fatal error: attempted function application without a function. ("<<cpIdx<<")"<<endl;
+    running = false;
+}
+
 void VM::callProcedure(Instruction& inst) {
     int numArgs = inst.operand[1].intval;
     int cpIdx = inst.operand[0].intval;
@@ -488,6 +506,7 @@ void VM::execute(Instruction& inst) {
         case list_pop: { popList(); } break;
         case list_len: { listLength(); } break;
         case invoke:   { invokeMethod(inst); } break;
+        case tcall:    { tailCall(inst); } break;
         case call:     { callProcedure(inst); } break;
         case retfun:   { retProcedure(); } break;
         case entblk:   { openBlock(inst); } break;
