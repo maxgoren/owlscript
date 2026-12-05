@@ -10,19 +10,19 @@ enum VMInstruction {
     stglobal, stlocal, 
     stupval, stfield, 
     stidx, dup,
-    tcall, call, retfun, 
+    tcall, call, retval, 
     entblk, retblk, file_open,file_close,
     jump, brf, incr, decr, floorval, sqrtval, toint,
-    binop, unop, defun, mkclosure, invoke,
-    defstruct, mkstruct, popstack, mkrange,
+    binop, unop, defun, retfun, mkclosure, invoke,
+    defstruct,endstruct, mkstruct, popstack, mkrange,
     mklist, list_append, list_push, list_len,
-    list_pop, mkset, print, newline, halt
+    list_pop, mkset, print, newline, nop, halt
 };
 
 static const string instrStr[] = { "ldrand", "ldconst", "ldfield", "ldidx", "ldglobal", "ldlocal", "ldupval", "ldaddr", 
-                     "stglobal", "stlocal", "stupval", "stfield", "stidx", "dup", "tcall", "call", "retfun", "entblk", "retblk", "fopen", "fclose",
-                     "jump", "brf", "incr", "decr","floorval","sqrtval","toint", "binop", "unop","defun", "mkclosure", "invoke", "defstruct", "mkstruct", 
-                     "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkset", "print", "newline", "halt"};
+                     "stglobal", "stlocal", "stupval", "stfield", "stidx", "dup", "tcall", "call", "retval", "entblk", "retblk", "fopen", "fclose",
+                     "jump", "brf", "incr", "decr","floorval","sqrtval","toint", "binop", "unop","defun", "retfun", "mkclosure", "invoke", "defstruct", "endstruct", "mkstruct", 
+                     "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkset", "print", "newline", "nop", "halt"};
 
 enum VMOperators {
     VM_ADD = 1, VM_SUB = 2, VM_MUL = 3, VM_DIV = 4, 

@@ -18,7 +18,29 @@ void ByteCodeGenerator::setDebug(bool dbg) {
     symTable.setDebug(dbg);
 }
 
-vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs) {
+bool ByteCodeGenerator::isTailCall(int i) {
+    int addr = code[i].operand[0].intval;
+    while (--i > 0) {
+        if (code[i].op == defun && i == addr)
+            return true;
+    }
+    return false;
+}
+
+void ByteCodeGenerator::optimize() {
+    printByteCode();
+    CFG cfg;
+    cfg.doIt(code, symTable);
+    for (int i = 0; i < code.size()-1; i++) {
+        if (code[i].op == call && code[i+1].op == retval && code[i+2].op == retfun) {
+            if (isTailCall(i)) {
+                code[i].op = tcall;
+            }
+        }
+    }
+}
+
+vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport) {
     cs = BUILD_ST;
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;
@@ -28,11 +50,8 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs) {
         emit(Instruction(ldglobal, hasMain.addr));
         emit(Instruction(call, hasMain.constPoolIndex, 0, -1));
     }
-    for (int i = 0; i < code.size()-1; i++) {
-        if (code[i].op == call && code[i+1].op == retfun) {
-            code[i].op = tcall;
-            cout<<"Tail call elimation at "<<i<<endl;
-        }
+    if (!isImport) {
+        optimize();
     }
     if (noisey) {
         printByteCode();
@@ -127,14 +146,15 @@ void ByteCodeGenerator::printOperand(StackItem& operand) {
 void ByteCodeGenerator::printByteCode() {
     cout<<"Compiled Bytecode: "<<endl;
     int addr = 0;
-    for (auto m : code) {
+    for (int i = 0; i < code.size(); i++) {
+        auto m = code[i];
         cout<<setw(2)<<addr<<": [0x"<<setw(2)<<m.op<<" "<<instrStr[m.op]<<" ";
         printOperand(m.operand[0]);
         cout<<" ";
         printOperand(m.operand[1]);
         if (m.op == call) cout<<" "<<m.operand[2].intval;
         cout<<" ]"<<endl;
-        if (m.op == halt)
+        if (m.op == halt && code[i+1].op == halt)
             break;
         addr++;
     }

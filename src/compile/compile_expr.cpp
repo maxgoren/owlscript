@@ -159,14 +159,14 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     //Create & store result list
     emit(Instruction(mklist));
     emit(Instruction(ldaddr, RET));
-    emit(Instruction(stlocal));
+    emit(Instruction(stlocal, RET));
     //generate code for the input list expression
     genExpression(n->left, false);
     // set up Iterator object:
     // -store the list-to-iterate at SEQ
     // -set IDX to 0
     emit(Instruction(ldaddr, SEQ));
-    emit(Instruction(stlocal));
+    emit(Instruction(stlocal, SEQ));
     emit(Instruction(ldconst, StackItem(0.0)));
     emit(Instruction(ldaddr, IDX));
     emit(Instruction(stlocal));
@@ -251,7 +251,8 @@ void ByteCodeGenerator::emitLambda(astnode* n) {
         markVariablesAsReadyToUse(tmp);
     }
     genCode(n->right, false);
-    if (code.back().op != retfun) {
+    int cp = skipEmit(0);
+    if (code[cp-1].op != retfun) {
         emit(Instruction(retfun));
     }
     int cpos = skipEmit(0);

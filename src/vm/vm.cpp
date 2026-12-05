@@ -205,7 +205,7 @@ void VM::instantiate(Instruction& inst) {
     push(constPool.get(idx));
 }
 
-void VM::storeGlobal() {
+void VM::storeGlobal(Instruction& inst) {
     StackItem t = pop();
     StackItem val = pop();
     globals->locals[t.intval] =  val;
@@ -508,6 +508,7 @@ void VM::execute(Instruction& inst) {
         case invoke:   { invokeMethod(inst); } break;
         case tcall:    { tailCall(inst); } break;
         case call:     { callProcedure(inst); } break;
+        case retval:
         case retfun:   { retProcedure(); } break;
         case entblk:   { openBlock(inst); } break;
         case retblk:   { closeBlock(); } break;
@@ -518,7 +519,7 @@ void VM::execute(Instruction& inst) {
         case print:    { printTopOfStack(); } break;
         case newline:  { cout<<endl; } break;
         case halt:     { haltvm(); } break;
-        case stglobal: { storeGlobal(); } break;
+        case stglobal: { storeGlobal(inst); } break;
         case stupval:  { storeUpval(inst); } break;
         case stlocal:  { storeLocal(inst); } break;
         case stidx:    { storeIndexed(inst); } break;
@@ -541,6 +542,7 @@ void VM::execute(Instruction& inst) {
         case decr:     { decrement(); } break;
         case floorval: { floorvalue(); } break;
         case sqrtval:  { sqrtvalue(); } break;
+        case nop: { ip++; } break;
         default:
             break;
     }

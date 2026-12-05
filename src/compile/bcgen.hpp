@@ -5,6 +5,7 @@
 #include "../parse/ast.hpp"
 #include "../vm/instruction.hpp"
 #include "../vm/constpool.hpp"
+#include "control_flow_graph.hpp"
 #include "scopingst.hpp"
 #include "stbuilder.hpp"
 #include "compiler_state.hpp"
@@ -60,11 +61,13 @@ class  ByteCodeGenerator {
         void printByteCode();
         void markVariablesAsReadyToUse(astnode* n);
         void printConstPool();
+        bool isTailCall(int i);
+        void optimize();
     public:
         ByteCodeGenerator(bool debug = false, ConstPool* constPool = nullptr);
         void setDebug(bool debug);
         void setConstPool(ConstPool* pool);
-        vector<Instruction> compile(astnode* n, CompilerState& cs);
+        vector<Instruction> compile(astnode* n, CompilerState& cs, bool isImport);
 };
 
 #endif

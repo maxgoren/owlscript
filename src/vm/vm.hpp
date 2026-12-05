@@ -39,7 +39,7 @@ class VM {
         void callProcedure(Instruction& inst) ;
         void retProcedure() ;
         void instantiate(Instruction& inst);
-        void storeGlobal() ;
+        void storeGlobal(Instruction& inst) ;
         void loadGlobal(Instruction& inst);
         void loadLocal(Instruction& inst);
         void loadUpval(Instruction& inst);

@@ -2,7 +2,7 @@
 
 void ByteCodeGenerator::emitReturn(astnode* n) {
     genCode(n->left, false);
-    emit(Instruction(retfun));
+    emit(Instruction(retval));  
 }
 void ByteCodeGenerator::emitPrint(astnode* n) {
     if (noisey) cout<<"Compiling Print Statement: "<<endl;
@@ -30,6 +30,7 @@ void ByteCodeGenerator::emitClassDef(astnode* n) {
     symTable.openObjectScope(name);
     emit(Instruction(defstruct, ent->cpIdx, L1+1));
     genCode(n->right, false);
+    emit(Instruction(endstruct));
     int cpos = skipEmit(0);
     skipTo(L1);
     emit(Instruction(jump, cpos));

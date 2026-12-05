@@ -67,6 +67,11 @@ int ConstPool::insert(StackItem item) {
             alloc.free(item.objval);
             return stringPool.at(strval);
         }
+    } else {
+        for (int i = 0; i < n; i++) {
+            if (data[i].equals(item))
+                return i;
+        }
     }
     int addr = nextAddress();
     data[addr] = item;

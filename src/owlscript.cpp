@@ -17,14 +17,14 @@ void printVersion() {
 void initStdLib(Compiler& compiler, VM& vm) {
     FileStringBuffer fb;
     fb.readFile("/usr/local/bin/vm/stdlib.owl");
-    auto code = compiler.compile(&fb);
+    auto code = compiler.compile(&fb, false);
     vm.run(code, 0);
 }
 
 void compileAndRun(CharBuffer* buff, int verbosity) {
     VM vm;
     Compiler compiler(verbosity, vm.getConstPool());
-    vector<Instruction> code = compiler.compile(buff);
+    vector<Instruction> code = compiler.compile(buff, false);
     vm.run(code, verbosity);
 }
 
@@ -54,7 +54,7 @@ void repl(int vb) {
             break;
         } else {
             sb.init(input);
-            vector<Instruction> code = compiler.compile(&sb);
+            vector<Instruction> code = compiler.compile(&sb, false);
             vm.run(code, vb);
         }
         cout<<"Owlscript("<<lno++<<")> ";

@@ -8,16 +8,16 @@ def sorter(let xs) {
 	def sort(let xs) {
 		println "sorting " + xs;
 		let i := 0;
-		let n := xs.size();
-		while (i < n) {
-			let j := n - 1;
-			while (j > i) { 
-					if (xs[i] > xs[j]) {
-						swap(xs, i, j);
-					} 
-					j := j - 1;
+		let j := 0;
+		while (i < xs.size()) {
+			j := i+1;
+			while (j < xs.size()) {
+				if (xs[j] < xs[i]) {
+					swap(xs, i, j);
+				}
+				j++;
 			}
-			i := i + 1;
+			i++;
 		}
 	}
 	println "sort?";
