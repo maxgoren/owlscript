@@ -62,8 +62,8 @@ class VM {
         void makeRange();
         void makeSet(Instruction& inst); 
         void duplicateTop();
-        void increment();
-        void decrement();
+        void increment(Instruction& inst);
+        void decrement(Instruction& inst);
         void floorvalue();
         void sqrtvalue();
         void haltvm();

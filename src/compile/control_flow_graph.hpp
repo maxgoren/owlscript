@@ -219,10 +219,11 @@ class ControlFlowGraph {
                    reordered[i].op == endstruct || 
                    (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
         }
-        void reMapInstructions(vector<Instruction>& codepage, vector<BasicBlock*>& ordered, ConstPool* cp) {
+        void reMapInstructions(vector<Instruction>& codepage, vector<BasicBlock*>& ordered, ScopingST& st) {
             if (loud) {
                 cout<<"New Blocks Order: \n";
             }
+            ConstPool* cp = st.getConstPool();
             vector<Instruction> reordered;
             auto it = ordered.begin();
             vector<int> idx_old_to_new(codepage.size(), 0);
@@ -239,11 +240,15 @@ class ControlFlowGraph {
             leaders = new_leaders;
             retargetBranchInstructions(reordered, idx_old_to_new);
             retargetConstPoolObjects(cp, idx_old_to_new);
+            codepage.swap(reordered);
+            squeeze(codepage, st);
+        }
+        void squeeze(vector<Instruction>& reordered, ScopingST& st) {
             int i = 0, j = 0;
-            vector<int> final_order(codepage.size(), 0);
-            codepage.clear();
+            vector<Instruction> codepage;
+            vector<int> final_order(reordered.size(), 0);
+            set<int> new_leaders;
             codepage.resize(reordered.size());
-            new_leaders.clear();
             while (i < reordered.size()) {
                 final_order[i] = j;
                 if (isRemoveable(reordered, i)) {
@@ -258,7 +263,8 @@ class ControlFlowGraph {
             }
             leaders = new_leaders;
             retargetBranchInstructions(codepage, final_order);
-            retargetConstPoolObjects(cp, final_order);
+            retargetConstPoolObjects(st.getConstPool(), final_order);
+            reordered.swap(codepage);
         }
         bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
             int i = cpos;
@@ -322,13 +328,55 @@ class ControlFlowGraph {
                     reordered[i+1].op = stglobal;
                     i++;
                 }
+                if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal) {
+                    reordered[i].op = inclocal;
+                    reordered[i+1].op = nop;
+                    reordered[i+2].op = nop;
+                    i += 2;
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal) {
+                    reordered[i].op = incglobal;
+                    reordered[i+1].op = nop;
+                    reordered[i+2].op = nop;
+                    i += 2;
+                } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal) {
+                    reordered[i].op = declocal;
+                    reordered[i+1].op = nop;
+                    reordered[i+2].op = nop;
+                    i += 2;
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal) {
+                    reordered[i].op = decglobal;
+                    reordered[i+1].op = nop;
+                    reordered[i+2].op = nop;
+                    i += 2;
+                }
                 //constant folding
                 if (i+2 < reordered.size() && reordered[i+2].op == binop && reordered[i].op == ldconst && reordered[i+1].op == ldconst) {
-                    //eval reordered[i], 
-                    //eval reordered[i+1]
-                    //apply reordered[i+2]
+                    if (reordered[i].operand[0].type == NUMBER && reordered[i+1].operand[0].type == NUMBER) {
+                        double lhs = reordered[i].operand[0].numval;
+                        double rhs = reordered[i+1].operand[0].numval;
+                        bool didchange = false;
+                        switch (reordered[i+2].operand[0].intval) {
+                            case VM_ADD: reordered[i].operand[0].numval = lhs+rhs; didchange = true; break;
+                            case VM_DIV: reordered[i].operand[0].numval = lhs/rhs;didchange = true; break;
+                            case VM_SUB: reordered[i].operand[0].numval = lhs-rhs; didchange = true; break;
+                            case VM_MUL: reordered[i].operand[0].numval = lhs*rhs; didchange = true; break;
+                            case VM_EQU: reordered[i].operand[0].boolval = lhs==rhs; didchange = true; break;
+                            case VM_LT:  reordered[i].operand[0].boolval = lhs<rhs; didchange = true; break;
+                            case VM_LTE: reordered[i].operand[0].boolval = lhs<=rhs; didchange = true; break;
+                            case VM_GT:  reordered[i].operand[0].boolval = lhs>rhs; didchange = true; break;
+                            case VM_GTE: reordered[i].operand[0].boolval = lhs>=rhs; didchange = true; break;
+                            default: break;
+                        }
+                        if (didchange) {
+                            reordered[i].op = ldconst;
+                            reordered[i+1].op = nop;
+                            reordered[i+2].op = nop;
+                        }
+                    }
+                    i += 2;
                 }
             }
+            squeeze(reordered, st);
         }
         void markBlocksFunctionLevels(vector<Instruction>& codepage) {
             if (loud) {
@@ -366,7 +414,7 @@ class ControlFlowGraph {
             vector<BasicBlock*> ordered;        
             buildGraph(codepage, st);
             arrangeAsRPO(ordered);
-            reMapInstructions(codepage, ordered, st.getConstPool());
+            reMapInstructions(codepage, ordered, st);
             peepholePass(codepage, st);
         }
 };

@@ -481,12 +481,30 @@ void VM::arithmeticOperation(Instruction& inst) {
     }
 }
 
-void VM::increment() {
-    if (top(0).type == NUMBER) top(0).numval += 1;
+void VM::increment(Instruction& inst) {
+    if (inst.op == incr && top(0).type == NUMBER) top(0).numval += 1;
+    else {
+        int addr = inst.operand[0].intval;
+        switch (inst.op) {
+            case incglobal: globals->locals[addr].numval += 1; break;
+            case inclocal: callstk->locals[addr].numval += 1; break;
+            default:
+                break;
+        }
+    }
 }
 
-void VM::decrement() {
-    if (top(0).type == NUMBER) top(0).numval -= 1;
+void VM::decrement(Instruction& inst) {
+    if (inst.op == decr && top(0).type == NUMBER) top(0).numval -= 1;
+    else {
+        int addr = inst.operand[0].intval;
+        switch (inst.op) {
+            case decglobal: globals->locals[addr].numval -= 1; break;
+            case declocal: callstk->locals[addr].numval -= 1; break;
+            default:
+                break;
+        }
+    }
 }
 
 void VM::floorvalue() {
@@ -536,8 +554,12 @@ void VM::execute(Instruction& inst) {
         case mkrange:   { makeRange(); } break;
         case ldrand:    { randNumber(inst); } break;
         case popstack:  { pop(); } break; 
-        case incr:     { increment(); } break;
-        case decr:     { decrement(); } break;
+        case inclocal:
+        case incglobal:
+        case incr:     { increment(inst); } break;
+        case declocal:
+        case decglobal:
+        case decr:     { decrement(inst); } break;
         case dup:      { duplicateTop(); } break;
         case floorval: { floorvalue(); } break;
         case sqrtval:  { sqrtvalue(); } break;
