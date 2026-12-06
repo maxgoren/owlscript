@@ -23,10 +23,10 @@ struct BasicBlock {
 class ControlFlowGraph {
     private:
         bool loud;
+        set<int> leaders = {0};
         vector<BasicBlock> blocks;
         list<BasicBlock*> rpo;
         void partitionBlocks(vector<Instruction>& codepage) {
-            set<int> leaders = {0};
             for (int i = 0; i < codepage.size(); i++) {
                 switch (codepage[i].op) {
                     case jump:  leaders.insert(codepage[i].operand[0].intval); 
@@ -217,7 +217,7 @@ class ControlFlowGraph {
             return reordered[i].op == nop || 
                    reordered[i].op == defstruct || 
                    reordered[i].op == endstruct || 
-                   (reordered[i].op == ldaddr && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
+                   (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
         }
         void reMapInstructions(vector<Instruction>& codepage, vector<BasicBlock*>& ordered, ConstPool* cp) {
             if (loud) {
@@ -226,6 +226,7 @@ class ControlFlowGraph {
             vector<Instruction> reordered;
             auto it = ordered.begin();
             vector<int> idx_old_to_new(codepage.size(), 0);
+            set<int> new_leaders;
             while (it != ordered.end()) {
                 BasicBlock* curr = *it++;
                 if (loud) cout<<curr->start_index<<" - "<<curr->fin_index<<"\n--------------------\n";
@@ -233,30 +234,40 @@ class ControlFlowGraph {
                     reordered.push_back(codepage[i]);
                     idx_old_to_new[i] = reordered.size()-1;
                 }
+                new_leaders.insert(idx_old_to_new[curr->start_index]);
             }   
+            leaders = new_leaders;
             retargetBranchInstructions(reordered, idx_old_to_new);
             retargetConstPoolObjects(cp, idx_old_to_new);
             int i = 0, j = 0;
             vector<int> final_order(codepage.size(), 0);
             codepage.clear();
             codepage.resize(reordered.size());
+            new_leaders.clear();
             while (i < reordered.size()) {
+                final_order[i] = j;
                 if (isRemoveable(reordered, i)) {
                     i++;
                     codepage.resize(codepage.size()-1);
                 } else {
-                    final_order[i] = j;
                     codepage[j++] = reordered[i++];
                 }
             }
+            for (auto m : leaders) {
+                new_leaders.insert(final_order[m]);
+            }
+            leaders = new_leaders;
             retargetBranchInstructions(codepage, final_order);
             retargetConstPoolObjects(cp, final_order);
         }
         bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
             int i = cpos;
+            int nest = 0;
             while (--i > 0) {
+                if (code[i].op == retfun) nest++;
+                else if (code[i].op == defun && i != addr) nest--;
                 if (code[i].op == defun && i == addr)
-                    return true;
+                    return nest == 0;
             }
             return false;
         }
@@ -283,8 +294,23 @@ class ControlFlowGraph {
                 }
             }
         }
-        void peepholePass(vector<Instruction>& reordered) {
+        void peepholePass(vector<Instruction>& reordered, ScopingST& st) {
             for (int i = 0; i < reordered.size(); i++) {
+                //tail call elimination
+                if (reordered[i].op == call && reordered[i+1].op == retval) {
+                    int cpidx = reordered[i].operand[0].intval;
+                    if (cpidx > -1) {
+                        auto ent = st.getConstPool()->get(reordered[i].operand[0].intval);
+                        if (ent.type == OBJECT && ent.objval->type == CLOSURE) {
+                            int tg = ent.objval->closure->func.start_ip;
+                            if (isTailCall(reordered, i, tg))
+                                reordered[i].op = tcall;
+                        }
+                    }
+                }
+                if (leaders.count(i+1))
+                    continue;
+                //redundant store -> load sequence elimination
                 if (i+1 < reordered.size() && reordered[i].op == stlocal && reordered[i+1].op == ldlocal && reordered[i].operand[0].intval == reordered[i+1].operand[0].intval) {
                     reordered[i].op = dup;
                     reordered[i].operand[0].type = NIL;
@@ -295,6 +321,12 @@ class ControlFlowGraph {
                     reordered[i].operand[0].type = NIL;
                     reordered[i+1].op = stglobal;
                     i++;
+                }
+                //constant folding
+                if (i+2 < reordered.size() && reordered[i+2].op == binop && reordered[i].op == ldconst && reordered[i+1].op == ldconst) {
+                    //eval reordered[i], 
+                    //eval reordered[i+1]
+                    //apply reordered[i+2]
                 }
             }
         }
@@ -335,14 +367,7 @@ class ControlFlowGraph {
             buildGraph(codepage, st);
             arrangeAsRPO(ordered);
             reMapInstructions(codepage, ordered, st.getConstPool());
-            //peepholePass(codepage);
-            for (int i = 0; i < codepage.size(); i++) {
-                if (codepage[i].op == call && codepage[i+1].op == retval) {
-                    int tg = st.getConstPool()->get(codepage[i].operand[0].intval).objval->closure->func.start_ip;
-                    if (isTailCall(codepage, i, tg))
-                        codepage[i].op = tcall;
-                }
-            }
+            peepholePass(codepage, st);
         }
 };
 

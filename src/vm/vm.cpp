@@ -206,7 +206,6 @@ void VM::instantiate(Instruction& inst) {
 }
 
 void VM::storeGlobal(Instruction& inst) {
-    //StackItem t = pop();
     StackItem val = pop();
     globals->locals[inst.operand[0].intval] =  val;
 }
@@ -235,7 +234,7 @@ void VM::loadUpval(Instruction& inst) {
 } 
 
 void VM::storeLocal(Instruction& inst) {
-    int addr = inst.operand[0].intval;//pop().intval;
+    int addr = inst.operand[0].intval;
     StackItem val = pop();
     callstk->locals[addr] = val;
     if (verbLev > 1)

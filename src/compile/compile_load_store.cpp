@@ -45,7 +45,7 @@ void ByteCodeGenerator::emitStore(astnode* n) {
         emit(Instruction(stlocal, item.addr));
         if (noisey) cout << "STLOCAL: " << n->left->token.getString()<<", scopelevel= "<<n->left->token.scopeLevel() << " depth= " << item.depth<< endl;
     } else {
-        emit(Instruction(stupval, depth));
+        emit(Instruction(stupval, item.addr, depth));
         if (noisey) cout << "STUPVAL: " << n->left->token.getString()<<", scopelevel= "<<n->left->token.scopeLevel() << " depth= " << item.depth<< endl;
     }
 
