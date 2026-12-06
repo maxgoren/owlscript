@@ -206,9 +206,9 @@ void VM::instantiate(Instruction& inst) {
 }
 
 void VM::storeGlobal(Instruction& inst) {
-    StackItem t = pop();
+    //StackItem t = pop();
     StackItem val = pop();
-    globals->locals[t.intval] =  val;
+    globals->locals[inst.operand[0].intval] =  val;
 }
 
 void VM::loadGlobal(Instruction& inst) {
@@ -235,7 +235,7 @@ void VM::loadUpval(Instruction& inst) {
 } 
 
 void VM::storeLocal(Instruction& inst) {
-    int addr = pop().intval;
+    int addr = inst.operand[0].intval;//pop().intval;
     StackItem val = pop();
     callstk->locals[addr] = val;
     if (verbLev > 1)
@@ -393,8 +393,7 @@ void VM::makeRange() {
     }
 }
 void VM::duplicateTop() {
-    auto item = top(0);
-    push(item);
+    push(top());
 }
 void VM::haltvm() {
     running = false;
@@ -505,7 +504,7 @@ void VM::execute(Instruction& inst) {
         case list_push:   { pushList(); } break;
         case list_pop: { popList(); } break;
         case list_len: { listLength(); } break;
-        case invoke:   { invokeMethod(inst); } break;
+        case invoke_method:   { invokeMethod(inst); } break;
         case tcall:    { tailCall(inst); } break;
         case call:     { callProcedure(inst); } break;
         case retval:
@@ -540,6 +539,7 @@ void VM::execute(Instruction& inst) {
         case popstack:  { pop(); } break; 
         case incr:     { increment(); } break;
         case decr:     { decrement(); } break;
+        case dup:      { duplicateTop(); } break;
         case floorval: { floorvalue(); } break;
         case sqrtval:  { sqrtvalue(); } break;
         case nop: { ip++; } break;
@@ -552,7 +552,6 @@ Instruction& VM::fetch() {
 }
 void VM::printInstruction(Instruction& inst) {
     cout<<"Instrctn: "<<ip<<": [0x0"<<inst.op<<"("<<instrStr[inst.op]<<"), "<<inst.operand[0].toString()<<","<<inst.operand[1].toString();
-    if (inst.op == call) cout<<", "<<inst.operand[2].toString();
     cout<<"]  \n";
 }
 void VM::printOperandStack() {

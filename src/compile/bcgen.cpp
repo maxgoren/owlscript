@@ -18,26 +18,9 @@ void ByteCodeGenerator::setDebug(bool dbg) {
     symTable.setDebug(dbg);
 }
 
-bool ByteCodeGenerator::isTailCall(int i) {
-    int addr = code[i].operand[0].intval;
-    while (--i > 0) {
-        if (code[i].op == defun && i == addr)
-            return true;
-    }
-    return false;
-}
-
 void ByteCodeGenerator::optimize() {
-    printByteCode();
-    CFG cfg;
-    cfg.doIt(code, symTable);
-    for (int i = 0; i < code.size()-1; i++) {
-        if (code[i].op == call && code[i+1].op == retval && code[i+2].op == retfun) {
-            if (isTailCall(i)) {
-                code[i].op = tcall;
-            }
-        }
-    }
+    ControlFlowGraph cfg;
+    cfg.optimize(code, symTable);
 }
 
 vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport) {
@@ -152,7 +135,6 @@ void ByteCodeGenerator::printByteCode() {
         printOperand(m.operand[0]);
         cout<<" ";
         printOperand(m.operand[1]);
-        if (m.op == call) cout<<" "<<m.operand[2].intval;
         cout<<" ]"<<endl;
         if (m.op == halt && code[i+1].op == halt)
             break;

@@ -27,6 +27,7 @@ void ByteCodeGenerator::emitClassDef(astnode* n) {
     skipEmit(1);
     string name = n->left->token.getString();
     ClassObject* ent = symTable.lookupClass(name);
+    ent->start_ip = L1+1;
     symTable.openObjectScope(name);
     emit(Instruction(defstruct, ent->cpIdx, L1+1));
     genCode(n->right, false);
@@ -54,13 +55,13 @@ void ByteCodeGenerator::emitIterator(astnode* n, int IDX, int SEQ) {
     //sets current index to 0
     emit(Instruction(ldconst, StackItem(0.0)));
     emit(Instruction(ldaddr, IDX));
-    emit(Instruction(stlocal));
+    emit(Instruction(stlocal, IDX));
     //evaluate list expression and assign  the result a temp name
     //this way if passed a list constructor the list only gets built once.
     //as we use this temporary name to refer to the list moving forward.
     genExpression(n->right, false);
     emit(Instruction(ldaddr, SEQ));
-    emit(Instruction(stlocal));
+    emit(Instruction(stlocal,SEQ));
 }
 
 void ByteCodeGenerator::emitForeach(astnode* n) {
@@ -91,7 +92,7 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     emit(Instruction(ldlocal, IDX));  // index of current position
     emit(Instruction(ldidx));         // get data at that index
     emit(Instruction(ldaddr, symTable.findReady(itexpr->left->token.getString()).addr)); //address of runtime iterator
-    emit(Instruction(stlocal));       //store data to iterator name
+    emit(Instruction(stlocal, symTable.findReady(itexpr->left->token.getString()).addr));       //store data to iterator name
     
     //whatever code user wants to perform 
     genCode(n->right, false);
@@ -100,7 +101,7 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     emit(Instruction(ldlocal, IDX)); //get value of current index
     emit(Instruction(incr));        //increment it by 1
     emit(Instruction(ldaddr, IDX));  //save new index
-    emit(Instruction(stlocal));
+    emit(Instruction(stlocal, IDX));
     emit(Instruction(jump, P1));  //jump back up to test expression
 
     //backpatch test-expression failure branch

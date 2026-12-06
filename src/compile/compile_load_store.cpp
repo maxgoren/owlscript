@@ -65,7 +65,7 @@ void ByteCodeGenerator::emitMethodCall(astnode* n) {
     }
     int numArgs = 1;
     for (auto x = n->right->right; x != nullptr; x = x->next) numArgs++;
-    emit(Instruction(invoke, fieldname, numArgs));
+    emit(Instruction(invoke_method, fieldname, numArgs));
 }
 
 void ByteCodeGenerator::emitListMethod(astnode* n) {

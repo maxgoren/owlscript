@@ -45,6 +45,7 @@ struct BlockScope;
 struct ClassObject  {
     string name;
     int cpIdx;
+    int start_ip;
     unordered_map<string, StackItem> fields;
     bool instantiated;
     BlockScope* scope;
@@ -55,6 +56,7 @@ struct ClassObject  {
         scope = s;
         hasConstructor = false;
         constructorIndex = 0;
+        start_ip = 0;
     }
 };
 

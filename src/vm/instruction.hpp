@@ -13,7 +13,7 @@ enum VMInstruction {
     tcall, call, retval, 
     entblk, retblk, file_open,file_close,
     jump, brf, incr, decr, floorval, sqrtval, toint,
-    binop, unop, defun, retfun, mkclosure, invoke,
+    binop, unop, defun, retfun, mkclosure, invoke_method,
     defstruct,endstruct, mkstruct, popstack, mkrange,
     mklist, list_append, list_push, list_len,
     list_pop, mkset, print, newline, nop, halt
