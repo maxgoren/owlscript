@@ -1,8 +1,9 @@
-#ifndef control_flow_graph
-#define control_flow_graph
+#ifndef bcopt_hpp
+#define bcopt_hpp
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <set>
 #include <list>
 #include <vector>
 #include "scopingst.hpp"
@@ -20,7 +21,7 @@ struct BasicBlock {
 };
 
 
-class ControlFlowGraph {
+class ByteCodeOptimizer {
     private:
         bool loud;
         set<int> leaders = {0};
@@ -54,6 +55,28 @@ class ControlFlowGraph {
             vector<int> tmp(leaders.begin(), leaders.end());
             for (int i = 0; i < tmp.size()-1; i++)
                 blocks.push_back({tmp[i], tmp[i+1]-1});
+        }
+        void markBlocksFunctionLevels(vector<Instruction>& codepage) {
+            if (loud) {
+                cout<<"Blocks: \n";
+            }
+            int funclev = 0;
+            for (int i = 0; i < blocks.size(); i++) {
+                if (loud) {
+                    cout<<blocks[i].start_index<<" - "<<blocks[i].fin_index<<", "<<funclev<<endl;
+                }
+                for (int j = blocks[i].start_index; j <= blocks[i].fin_index; j++) {
+                    switch (codepage[j].op) {
+                        case defstruct:
+                        case defun: funclev++; break;
+                        case endstruct:
+                        case retfun: funclev--; break;
+                        default:
+                            break;
+                    }
+                    blocks[i].func_level = funclev;
+                }
+            }
         }
         BasicBlock* findBlock(int target) {
             for (int j = 0; j < blocks.size(); j++) {
@@ -108,33 +131,13 @@ class ControlFlowGraph {
                     switch (codepage[j].op) {
                         case defstruct:
                             currObjDef = &blocks[i];
-                            obj_ip = i;
+                            obj_ip = j;
                             break;
                         case endstruct:
                             currObjDef = nullptr;
                             obj_ip = -1;
                             break;
-                        case brf:   {
-                            if (j != blocks[i].fin_index) {
-                                int target = codepage[j].operand[0].intval;
-                                auto block = findBlock(target);
-                                if (block != nullptr) {
-                                    addCallTarget(&blocks[i], block);
-                                }
-                                if (i+1 < blocks.size()) {
-                                    linkBlocks(&blocks[i], &blocks[i+1]);
-                                }
-                            }
-                        } break;
-                        case jump:  {
-                            if (j != blocks[i].fin_index) {
-                                int target = codepage[j].operand[0].intval;
-                                auto block = findBlock(target);
-                                if (block != nullptr) {
-                                    linkBlocks(&blocks[i], block);
-                                }
-                            }
-                        } break;
+                        
                         case defun: {
                             if (currObjDef != nullptr) {
                                 addCallTarget(currObjDef, &blocks[i]);
@@ -189,7 +192,7 @@ class ControlFlowGraph {
             }
             rpo.push_front(block);
         }
-        void arrangeAsRPO(vector<BasicBlock*>& ordered) {
+        void placeInRPO(vector<BasicBlock*>& ordered) {
             if (loud) {
                 cout<<"DFS: \n";
             }
@@ -241,9 +244,9 @@ class ControlFlowGraph {
             retargetBranchInstructions(reordered, idx_old_to_new);
             retargetConstPoolObjects(cp, idx_old_to_new);
             codepage.swap(reordered);
-            squeeze(codepage, st);
+            removeNopsAndRenumber(codepage, st);
         }
-        void squeeze(vector<Instruction>& reordered, ScopingST& st) {
+        void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st) {
             int i = 0, j = 0;
             vector<Instruction> codepage;
             vector<int> final_order(reordered.size(), 0);
@@ -268,12 +271,12 @@ class ControlFlowGraph {
         }
         bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
             int i = cpos;
-            int nest = 0;
-            while (--i > 0) {
-                if (code[i].op == retfun) nest++;
-                else if (code[i].op == defun && i != addr) nest--;
+            vector<VMInstruction> seen;
+            while (--i >= 0) {
+                if (code[i].op == retfun || code[i].op == retval) seen.push_back(code[i].op);
+                else if (code[i].op == defun && i > addr) if (!seen.empty()) seen.pop_back();
                 if (code[i].op == defun && i == addr)
-                    return nest == 0;
+                    return seen.empty();
             }
             return false;
         }
@@ -328,22 +331,23 @@ class ControlFlowGraph {
                     reordered[i+1].op = stglobal;
                     i++;
                 }
-                if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal) {
+                if (leaders.count(i+2)) continue;
+                if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
                     reordered[i].op = inclocal;
                     reordered[i+1].op = nop;
                     reordered[i+2].op = nop;
                     i += 2;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
                     reordered[i].op = incglobal;
                     reordered[i+1].op = nop;
                     reordered[i+2].op = nop;
                     i += 2;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
                     reordered[i].op = declocal;
                     reordered[i+1].op = nop;
                     reordered[i+2].op = nop;
                     i += 2;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
                     reordered[i].op = decglobal;
                     reordered[i+1].op = nop;
                     reordered[i+2].op = nop;
@@ -360,49 +364,23 @@ class ControlFlowGraph {
                             case VM_DIV: reordered[i].operand[0].numval = lhs/rhs;didchange = true; break;
                             case VM_SUB: reordered[i].operand[0].numval = lhs-rhs; didchange = true; break;
                             case VM_MUL: reordered[i].operand[0].numval = lhs*rhs; didchange = true; break;
-                            case VM_EQU: reordered[i].operand[0].boolval = lhs==rhs; didchange = true; break;
-                            case VM_LT:  reordered[i].operand[0].boolval = lhs<rhs; didchange = true; break;
-                            case VM_LTE: reordered[i].operand[0].boolval = lhs<=rhs; didchange = true; break;
-                            case VM_GT:  reordered[i].operand[0].boolval = lhs>rhs; didchange = true; break;
-                            case VM_GTE: reordered[i].operand[0].boolval = lhs>=rhs; didchange = true; break;
+                            case VM_EQU: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs==rhs; didchange = true; break;
+                            case VM_LT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs<rhs; didchange = true; break;
+                            case VM_LTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs<=rhs; didchange = true; break;
+                            case VM_GT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs>rhs; didchange = true; break;
+                            case VM_GTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs>=rhs; didchange = true; break;
                             default: break;
                         }
                         if (didchange) {
                             reordered[i].op = ldconst;
                             reordered[i+1].op = nop;
                             reordered[i+2].op = nop;
+                            i += 2;
                         }
                     }
-                    i += 2;
                 }
             }
-            squeeze(reordered, st);
-        }
-        void markBlocksFunctionLevels(vector<Instruction>& codepage) {
-            if (loud) {
-                cout<<"Blocks: \n";
-            }
-            int funclev = 0;
-            for (int i = 0; i < blocks.size(); i++) {
-                if (loud) {
-                    cout<<blocks[i].start_index<<" - "<<blocks[i].fin_index<<", "<<funclev<<endl;
-                }
-                for (int j = blocks[i].start_index; j <= blocks[i].fin_index; j++) {
-                    switch (codepage[j].op) {
-                        case defstruct:
-                        case defun: funclev++; break;
-                        case endstruct:
-                        case retfun: funclev--; break;
-                        default:
-                            break;
-                    }
-                    blocks[i].func_level = funclev;
-                }
-            }
-        }
-    public:
-        ControlFlowGraph(bool noisey = true) {
-            loud = noisey;
+            removeNopsAndRenumber(reordered, st);
         }
         void buildGraph(vector<Instruction>& codepage, ScopingST& st) {
             partitionBlocks(codepage);
@@ -410,12 +388,21 @@ class ControlFlowGraph {
             addInterBlockEdges(codepage, st);
             addInterProcedureEdges(codepage, st);
         }
-        void optimize(vector<Instruction>& codepage, ScopingST& st) {
+    public:
+        ByteCodeOptimizer(bool noisey = true) {
+            loud = noisey;
+        }
+        void optimize(vector<Instruction>& codepage, int numInstr, ScopingST& st) {
+            int starting = numInstr;
             vector<BasicBlock*> ordered;        
             buildGraph(codepage, st);
-            arrangeAsRPO(ordered);
+            placeInRPO(ordered);
             reMapInstructions(codepage, ordered, st);
             peepholePass(codepage, st);
+            int finishing = codepage.size();
+            if (loud) {
+                cout<<starting<<" -> "<<finishing<<" instructions. ("<< (1-((double)finishing/(double)starting))*100<<"% reduction)"<<endl;
+            }
         }
 };
 

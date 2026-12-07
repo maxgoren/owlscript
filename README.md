@@ -81,3 +81,16 @@ user defined classes have _implicit_ constructors, which assign the result of su
     let nn := new Node(42, nil, nil);
     nn.left := new Node(12, nil, nil);
 ```
+
+set comprehensions allow for succintly building lists quickly using both named and unnamed functions:
+```
+    def odd(let q) { 
+        return q % 2 != 0; 
+    }
+    let even := &(let i) -> { !odd(i); };
+    let xs := [ 13, 42, 86, 11, 24, 9];
+    println [ 1 .. 10 as fact if even ];
+    println [ 5 .. 20 as fib if odd ];
+    println [ xs as &(let i) -> { i+i; } ];
+    println [ xs as &(let i) -> { i+i; } if odd ];
+```

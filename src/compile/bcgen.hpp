@@ -5,7 +5,7 @@
 #include "../parse/ast.hpp"
 #include "../vm/instruction.hpp"
 #include "../vm/constpool.hpp"
-#include "control_flow_graph.hpp"
+#include "bcopt.hpp"
 #include "scopingst.hpp"
 #include "stbuilder.hpp"
 #include "compiler_state.hpp"

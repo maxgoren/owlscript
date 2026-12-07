@@ -19,8 +19,8 @@ void ByteCodeGenerator::setDebug(bool dbg) {
 }
 
 void ByteCodeGenerator::optimize() {
-    ControlFlowGraph cfg;
-    cfg.optimize(code, symTable);
+    ByteCodeOptimizer cfg;
+    cfg.optimize(code, cpos, symTable);
 }
 
 vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport) {
@@ -34,6 +34,10 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
         emit(Instruction(call, hasMain.constPoolIndex, 0, -1));
     }
     if (!isImport) {
+        if (noisey) {
+            cout<<"Pre-opt: ";
+            printByteCode();
+        }
         optimize();
     }
     if (noisey) {
@@ -127,7 +131,7 @@ void ByteCodeGenerator::printOperand(StackItem& operand) {
 }
 
 void ByteCodeGenerator::printByteCode() {
-    cout<<"Compiled Bytecode: "<<endl;
+    cout<<"Bytecode: "<<endl;
     int addr = 0;
     for (int i = 0; i < code.size(); i++) {
         auto m = code[i];
