@@ -27,7 +27,7 @@ class ByteCodeOptimizer {
         set<int> leaders = {0};
         vector<BasicBlock> blocks;
         list<BasicBlock*> rpo;
-        void partitionBlocks(vector<Instruction>& codepage) {
+        vector<int> findBlockLeaders(vector<Instruction>& codepage) {
             for (int i = 0; i < codepage.size(); i++) {
                 switch (codepage[i].op) {
                     case jump:  leaders.insert(codepage[i].operand[0].intval); 
@@ -52,20 +52,17 @@ class ByteCodeOptimizer {
                 if (i+1 < codepage.size() && codepage[i].op == halt && codepage[i+1].op == halt)
                     break;
             }
-            vector<int> tmp(leaders.begin(), leaders.end());
-            for (int i = 0; i < tmp.size()-1; i++)
-                blocks.push_back({tmp[i], tmp[i+1]-1});
+            return vector<int>(leaders.begin(), leaders.end());
         }
-        void markBlocksFunctionLevels(vector<Instruction>& codepage) {
-            if (loud) {
-                cout<<"Blocks: \n";
-            }
+        void partitionBlocks(vector<Instruction>& codepage) {
+            vector<int> leader_idx = findBlockLeaders(codepage);
             int funclev = 0;
-            for (int i = 0; i < blocks.size(); i++) {
+            for (int i = 0; i < leader_idx.size()-1; i++) {
+                blocks.push_back({leader_idx[i], leader_idx[i+1]-1});
                 if (loud) {
-                    cout<<blocks[i].start_index<<" - "<<blocks[i].fin_index<<", "<<funclev<<endl;
+                    cout<<blocks.back().start_index<<" - "<<blocks.back().fin_index<<", "<<funclev<<endl;
                 }
-                for (int j = blocks[i].start_index; j <= blocks[i].fin_index; j++) {
+                for (int j = blocks.back().start_index; j <= blocks.back().fin_index; j++) {
                     switch (codepage[j].op) {
                         case defstruct:
                         case defun: funclev++; break;
@@ -74,7 +71,7 @@ class ByteCodeOptimizer {
                         default:
                             break;
                     }
-                    blocks[i].func_level = funclev;
+                    blocks.back().func_level = funclev;
                 }
             }
         }
@@ -192,59 +189,55 @@ class ByteCodeOptimizer {
             }
             rpo.push_front(block);
         }
-        void placeInRPO(vector<BasicBlock*>& ordered) {
-            if (loud) {
+        void visit_dfs(BasicBlock* block, set<BasicBlock*>& seen) {
+            if (loud)
                 cout<<"DFS: \n";
-            }
-            set<BasicBlock*> func_seen;
+            rpo.clear();
+            seen.clear();
+            dfs(block, 0, seen);
+            if (loud)
+                cout<<"-----------\n";
+        }
+        void visit_bfs(BasicBlock* block, set<BasicBlock*>& seen) {
+
+        }
+        void placeInRPO(vector<Instruction>& codepage, ScopingST& st) {
+            vector<int> idx_old_to_new(codepage.size(), 0);
+            set<int> new_leaders;
+            vector<Instruction> reordered;
+            set<BasicBlock*> bfs_seen;
+            set<BasicBlock*> dfs_seen;
             queue<BasicBlock*> fq;
             fq.push(&blocks[0]);
-            func_seen.insert(&blocks[0]);
+            bfs_seen.insert(&blocks[0]);
             while (!fq.empty()) {
                 BasicBlock* curr = fq.front(); fq.pop();
-                rpo.clear();
-                set<BasicBlock*> seen;
-                dfs(curr, 0, seen);
+                visit_dfs(curr, dfs_seen);
                 for (BasicBlock* b : rpo) {
-                    ordered.push_back(b);
                     for (BasicBlock* c : b->call_targets) {
-                        if (!func_seen.count(c)) {
-                            func_seen.insert(c);
+                        if (!bfs_seen.count(c)) {
+                            bfs_seen.insert(c);
                             fq.push(c);
                         }
                     }
+                    for (int i = b->start_index; i <= b->fin_index; i++) {
+                        idx_old_to_new[i] = reordered.size();
+                        if (!isRemoveable(codepage, i)) {
+                            reordered.push_back(codepage[i]);
+                        }
+                    }
+                    new_leaders.insert(idx_old_to_new[b->start_index]);
                 }
             }
-        }
-        bool isRemoveable(vector<Instruction>& reordered, int i) {
-            return reordered[i].op == nop || 
-                   reordered[i].op == defstruct || 
-                   reordered[i].op == endstruct || 
-                   (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
-        }
-        void reMapInstructions(vector<Instruction>& codepage, vector<BasicBlock*>& ordered, ScopingST& st) {
-            if (loud) {
-                cout<<"New Blocks Order: \n";
-            }
-            ConstPool* cp = st.getConstPool();
-            vector<Instruction> reordered;
-            auto it = ordered.begin();
-            vector<int> idx_old_to_new(codepage.size(), 0);
-            set<int> new_leaders;
-            while (it != ordered.end()) {
-                BasicBlock* curr = *it++;
-                if (loud) cout<<curr->start_index<<" - "<<curr->fin_index<<"\n--------------------\n";
-                for (int i = curr->start_index; i <= curr->fin_index; i++) {
-                    reordered.push_back(codepage[i]);
-                    idx_old_to_new[i] = reordered.size()-1;
-                }
-                new_leaders.insert(idx_old_to_new[curr->start_index]);
-            }   
             leaders = new_leaders;
             retargetBranchInstructions(reordered, idx_old_to_new);
-            retargetConstPoolObjects(cp, idx_old_to_new);
+            retargetConstPoolObjects(st.getConstPool(), idx_old_to_new);
+            removeNopsAndRenumber(reordered, st);
             codepage.swap(reordered);
-            removeNopsAndRenumber(codepage, st);
+        }
+        bool isRemoveable(vector<Instruction>& reordered, int i) {
+            return reordered[i].op == nop || reordered[i].op == defstruct || reordered[i].op == endstruct || 
+                   (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
         }
         void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st) {
             int i = 0, j = 0;
@@ -254,7 +247,7 @@ class ByteCodeOptimizer {
             codepage.resize(reordered.size());
             while (i < reordered.size()) {
                 final_order[i] = j;
-                if (isRemoveable(reordered, i)) {
+                if (reordered[i].op == nop) {
                     i++;
                     codepage.resize(codepage.size()-1);
                 } else {
@@ -280,7 +273,7 @@ class ByteCodeOptimizer {
             }
             return false;
         }
-        void retargetBranchInstructions(vector<Instruction>& reordered, vector<int> idx_old_to_new) {
+        void retargetBranchInstructions(vector<Instruction>& reordered, vector<int>& idx_old_to_new) {
             for (int i = 0; i < reordered.size(); i++) {
                 if (reordered[i].op == jump || reordered[i].op == brf) {
                     int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
@@ -292,7 +285,7 @@ class ByteCodeOptimizer {
                 }
             }
         }
-        void retargetConstPoolObjects(ConstPool* cp, vector<int> idx_old_to_new) {
+        void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new) {
             for (int i = 0; i < cp->size(); i++) {
                 if (cp->get(i).type == OBJECT) {
                     if (cp->get(i).objval->type == CLOSURE) {
@@ -319,38 +312,35 @@ class ByteCodeOptimizer {
                 }
                 if (leaders.count(i+1))
                     continue;
+                VMInstruction si = nop;
                 //redundant store -> load sequence elimination
                 if (i+1 < reordered.size() && reordered[i].op == stlocal && reordered[i+1].op == ldlocal && reordered[i].operand[0].intval == reordered[i+1].operand[0].intval) {
-                    reordered[i].op = dup;
-                    reordered[i].operand[0].type = NIL;
-                    reordered[i+1].op = stlocal;
-                    i++;
+                    si = stlocal;
                 } else if (i+1 < reordered.size() && reordered[i].op == stglobal && reordered[i+1].op == ldglobal && reordered[i].operand[0].intval == reordered[i+1].operand[0].intval) {
+                    si = stglobal;
+                }
+                if (si != nop) {
                     reordered[i].op = dup;
                     reordered[i].operand[0].type = NIL;
-                    reordered[i+1].op = stglobal;
+                    reordered[i+1].op = si;
+                    si = nop;
                     i++;
                 }
                 if (leaders.count(i+2)) continue;
                 if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
-                    reordered[i].op = inclocal;
-                    reordered[i+1].op = nop;
-                    reordered[i+2].op = nop;
-                    i += 2;
+                    si = inclocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
-                    reordered[i].op = incglobal;
-                    reordered[i+1].op = nop;
-                    reordered[i+2].op = nop;
-                    i += 2;
+                    si = incglobal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
-                    reordered[i].op = declocal;
-                    reordered[i+1].op = nop;
-                    reordered[i+2].op = nop;
-                    i += 2;
+                    si = declocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
-                    reordered[i].op = decglobal;
+                    si = decglobal;
+                }
+                if (si != nop) {
+                    reordered[i].op = si;
                     reordered[i+1].op = nop;
                     reordered[i+2].op = nop;
+                    si = nop;
                     i += 2;
                 }
                 //constant folding
@@ -361,7 +351,7 @@ class ByteCodeOptimizer {
                         bool didchange = false;
                         switch (reordered[i+2].operand[0].intval) {
                             case VM_ADD: reordered[i].operand[0].numval = lhs+rhs; didchange = true; break;
-                            case VM_DIV: reordered[i].operand[0].numval = lhs/rhs;didchange = true; break;
+                            case VM_DIV: reordered[i].operand[0].numval = lhs/rhs; didchange = true; break;
                             case VM_SUB: reordered[i].operand[0].numval = lhs-rhs; didchange = true; break;
                             case VM_MUL: reordered[i].operand[0].numval = lhs*rhs; didchange = true; break;
                             case VM_EQU: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs==rhs; didchange = true; break;
@@ -378,26 +368,34 @@ class ByteCodeOptimizer {
                             i += 2;
                         }
                     }
+                } else if (i+1 < reordered.size() && reordered[i+1].op == unop && reordered[i].op == ldconst) {
+                    switch (reordered[i].operand[0].type) {
+                        case NUMBER:  reordered[i].operand[0].numval = -reordered[i].operand[0].numval; 
+                                      reordered[i+1].op = nop; i++; 
+                                      break;
+                        case BOOLEAN: reordered[i].operand[0].boolval = !reordered[i].operand[0].boolval; 
+                                      reordered[i+1].op = nop; i++; 
+                                      break;
+                        default:
+                            break;
+                    }
                 }
             }
             removeNopsAndRenumber(reordered, st);
         }
         void buildGraph(vector<Instruction>& codepage, ScopingST& st) {
             partitionBlocks(codepage);
-            markBlocksFunctionLevels(codepage);
             addInterBlockEdges(codepage, st);
             addInterProcedureEdges(codepage, st);
         }
     public:
-        ByteCodeOptimizer(bool noisey = true) {
+        ByteCodeOptimizer(bool noisey = false) {
             loud = noisey;
         }
         void optimize(vector<Instruction>& codepage, int numInstr, ScopingST& st) {
             int starting = numInstr;
-            vector<BasicBlock*> ordered;        
             buildGraph(codepage, st);
-            placeInRPO(ordered);
-            reMapInstructions(codepage, ordered, st);
+            placeInRPO(codepage, st);
             peepholePass(codepage, st);
             int finishing = codepage.size();
             if (loud) {
