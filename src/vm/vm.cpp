@@ -243,7 +243,7 @@ void VM::storeLocal(Instruction& inst) {
 
 void VM::storeUpval(Instruction& inst) {
     int addr = pop().intval;
-    walkChain(inst.operand[0].intval)->locals[addr] = pop();
+    walkChain(inst.operand[1].intval)->locals[addr] = pop();
     if (verbLev > 1)
         cout<<"Stored upval at "<<addr<<" in scope "<<(inst.operand[0].intval)<<endl;
 }

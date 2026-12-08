@@ -276,7 +276,7 @@ class ByteCodeOptimizer {
                 if (code[i].op == retfun || code[i].op == retval) seen.push_back(code[i].op);
                 else if (code[i].op == defun && i > addr) if (!seen.empty()) seen.pop_back();
                 if (code[i].op == defun && i == addr)
-                    return seen.empty();
+                    return seen.empty() || seen.back() == retval;
             }
             return false;
         }
