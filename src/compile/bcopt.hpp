@@ -198,9 +198,6 @@ class ByteCodeOptimizer {
             if (loud)
                 cout<<"-----------\n";
         }
-        void visit_bfs(BasicBlock* block, set<BasicBlock*>& seen) {
-
-        }
         void placeInRPO(vector<Instruction>& codepage, ScopingST& st) {
             vector<int> idx_old_to_new(codepage.size(), 0);
             set<int> new_leaders;
@@ -230,26 +227,37 @@ class ByteCodeOptimizer {
                 }
             }
             leaders = new_leaders;
-            retargetBranchInstructions(reordered, idx_old_to_new);
             retargetConstPoolObjects(st.getConstPool(), idx_old_to_new);
-            removeNopsAndRenumber(reordered, st);
+            peepholePass(reordered, st, idx_old_to_new);
             codepage.swap(reordered);
         }
         bool isRemoveable(vector<Instruction>& reordered, int i) {
-            return reordered[i].op == nop || reordered[i].op == defstruct || reordered[i].op == endstruct || 
+            return  reordered[i].op == defstruct || reordered[i].op == endstruct || 
                    (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
         }
-        void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st) {
+        void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st, vector<int>& idx_old_to_new) {
             int i = 0, j = 0;
             vector<Instruction> codepage;
             vector<int> final_order(reordered.size(), 0);
             set<int> new_leaders;
             codepage.resize(reordered.size());
+            bool didnop = false;
             while (i < reordered.size()) {
+                if (reordered[i].op == jump || reordered[i].op == brf) {
+                    int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
+                    if (newTarget == i+1) {
+                        reordered[i].op = nop;
+                        cout<<"Changing Jump to Nop at "<<i<<endl;
+                    } else {
+                        cout<<"Retargeting branch from "<<reordered[i].operand[0].intval<<" to "<<newTarget<<endl;
+                        reordered[i].operand[0].intval = newTarget;
+                    }
+                }
                 final_order[i] = j;
                 if (reordered[i].op == nop) {
                     i++;
                     codepage.resize(codepage.size()-1);
+                    didnop = true;
                 } else {
                     codepage[j++] = reordered[i++];
                 }
@@ -258,32 +266,12 @@ class ByteCodeOptimizer {
                 new_leaders.insert(final_order[m]);
             }
             leaders = new_leaders;
-            retargetBranchInstructions(codepage, final_order);
-            retargetConstPoolObjects(st.getConstPool(), final_order);
+            if (didnop) {
+                cout<<"Retarget Pass"<<endl;
+                retargetConstPoolObjects(st.getConstPool(), final_order);
+                removeNopsAndRenumber(codepage, st, final_order);
+            }
             reordered.swap(codepage);
-        }
-        bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
-            int i = cpos;
-            vector<VMInstruction> seen;
-            while (--i >= 0) {
-                if (code[i].op == retfun || code[i].op == retval) seen.push_back(code[i].op);
-                else if (code[i].op == defun && i > addr) if (!seen.empty()) seen.pop_back();
-                if (code[i].op == defun && i == addr)
-                    return seen.empty() || seen.back() == retval;
-            }
-            return false;
-        }
-        void retargetBranchInstructions(vector<Instruction>& reordered, vector<int>& idx_old_to_new) {
-            for (int i = 0; i < reordered.size(); i++) {
-                if (reordered[i].op == jump || reordered[i].op == brf) {
-                    int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
-                    if (newTarget == i+1) {
-                        reordered[i].op = nop;
-                    } else {
-                        reordered[i].operand[0].intval = newTarget;
-                    }
-                }
-            }
         }
         void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new) {
             for (int i = 0; i < cp->size(); i++) {
@@ -296,10 +284,22 @@ class ByteCodeOptimizer {
                 }
             }
         }
-        void peepholePass(vector<Instruction>& reordered, ScopingST& st) {
+        bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
+            int i = cpos;
+            vector<VMInstruction> seen;
+            while (--i >= 0) {
+                if (code[i].op == retfun || code[i].op == retval) seen.push_back(code[i].op);
+                else if (code[i].op == defun && i > addr) if (!seen.empty()) seen.pop_back();
+                if (code[i].op == defun && i == addr)
+                    return seen.empty() || seen.back() == retval;
+            }
+            return false;
+        }
+        void peepholePass(vector<Instruction>& reordered, ScopingST& st, vector<int>& idxmap) {
+            cout<<"\nPeephole Optimization Pass: "<<endl;
             for (int i = 0; i < reordered.size(); i++) {
                 //tail call elimination
-                if (reordered[i].op == call && reordered[i+1].op == retval) {
+                if (i+1 < reordered.size() && reordered[i].op == call && reordered[i+1].op == retval) {
                     int cpidx = reordered[i].operand[0].intval;
                     if (cpidx > -1) {
                         auto ent = st.getConstPool()->get(reordered[i].operand[0].intval);
@@ -381,7 +381,8 @@ class ByteCodeOptimizer {
                     }
                 }
             }
-            removeNopsAndRenumber(reordered, st);
+            cout<<"De-NOP Pass: "<<endl;
+            removeNopsAndRenumber(reordered, st, idxmap);
         }
         void buildGraph(vector<Instruction>& codepage, ScopingST& st) {
             partitionBlocks(codepage);
@@ -389,14 +390,13 @@ class ByteCodeOptimizer {
             addInterProcedureEdges(codepage, st);
         }
     public:
-        ByteCodeOptimizer(bool noisey = false) {
+        ByteCodeOptimizer(bool noisey = true) {
             loud = noisey;
         }
         void optimize(vector<Instruction>& codepage, int numInstr, ScopingST& st) {
             int starting = numInstr;
             buildGraph(codepage, st);
             placeInRPO(codepage, st);
-            peepholePass(codepage, st);
             int finishing = codepage.size();
             if (loud) {
                 cout<<starting<<" -> "<<finishing<<" instructions. ("<< (1-((double)finishing/(double)starting))*100<<"% reduction)"<<endl;
