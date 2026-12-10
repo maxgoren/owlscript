@@ -23,7 +23,7 @@ void ByteCodeGenerator::optimize() {
     cfg.optimize(code, cpos, symTable);
 }
 
-vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport) {
+vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport, bool doOpt) {
     cs = BUILD_ST;
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;
@@ -33,7 +33,7 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
         emit(Instruction(ldglobal, hasMain.addr));
         emit(Instruction(call, hasMain.constPoolIndex, 0, -1));
     }
-    if (!isImport) {
+    if (!isImport && doOpt) {
         if (noisey) {
             cout<<"Pre-opt: ";
             printByteCode();

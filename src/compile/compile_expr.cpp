@@ -158,17 +158,16 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     int RET = symTable.lookup("sctrl").addr; //result list
     //Create & store result list
     emit(Instruction(mklist));
-    emit(Instruction(ldaddr, RET));
+    //emit(Instruction(ldaddr, RET));
     emit(Instruction(stlocal, RET));
     //generate code for the input list expression
     genExpression(n->left, false);
     // set up Iterator object:
     // -store the list-to-iterate at SEQ
     // -set IDX to 0
-    emit(Instruction(ldaddr, SEQ));
+    //emit(Instruction(ldaddr, SEQ));
     emit(Instruction(stlocal, SEQ));
     emit(Instruction(ldconst, StackItem(0.0)));
-    emit(Instruction(ldaddr, IDX));
     emit(Instruction(stlocal,IDX));
 
     // loop test expr: index < list.length (IDX < length(SEQ))
@@ -215,7 +214,6 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     //get us ready for next run through
     emit(Instruction(ldlocal, IDX)); //get value of current index
     emit(Instruction(incr));        //increment it by 1
-    emit(Instruction(ldaddr, IDX));  //save new index
     emit(Instruction(stlocal, IDX));
     emit(Instruction(jump, P1));  //jump back up to test expression
     int L2 = skipEmit(0); //target for loop escape.

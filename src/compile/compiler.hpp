@@ -36,7 +36,7 @@ class Compiler {
             codeGen.setConstPool(pool);
             state = READY;
         }
-        vector<Instruction> compile(CharBuffer* buff, bool isImport) {
+        vector<Instruction> compile(CharBuffer* buff, bool isImport, bool doOpt) {
             state = LEX;
             vector<Token> tokens = lexer.lex(buff);
             if (tokens.size() > 1) {
@@ -52,7 +52,7 @@ class Compiler {
                                 state = DONE;
                                 return {halt};
                             }
-                            compile(&fsb, true);
+                            compile(&fsb, true, doOpt);
                         }
                         auto tmp = ast;
                         ast = ast->next;
@@ -61,7 +61,7 @@ class Compiler {
                     }
                     if (ast != nullptr) {
                         state = CODE_GEN;
-                        vector<Instruction> pg = codeGen.compile(ast, state, isImport);
+                        vector<Instruction> pg = codeGen.compile(ast, state, isImport, doOpt);
                         delete ast;
                         state = DONE;
                         return pg;
@@ -73,9 +73,6 @@ class Compiler {
             }
             state = ERROR;
             return {halt};
-        }
-        vector<Instruction> operator()(CharBuffer* buff) {
-            return compile(buff, false);
         }
 };
 

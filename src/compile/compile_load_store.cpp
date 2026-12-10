@@ -19,9 +19,7 @@ void ByteCodeGenerator::emitLoad(astnode* n, bool needLvalue) {
     if (noisey) cout<<"Compiling ID expression: ";
     SymbolTableEntry item = symTable.findReady(n->token.getString());
     int depth = runtimeDepth(symTable.depth(), item.depth);
-    if (needLvalue) {
-        emitLoadAddress(item, n);
-    } else {
+    if (!needLvalue) {
         if (depth == GLOBAL_SCOPE) {
             emit(Instruction(ldglobal, item.addr));
             if (noisey) cout << "LDGLOBAL: " << n->token.getString()<<", scopelevel="<<n->token.scopeLevel() << " depth=" << item.depth<<" addr="<<item.addr<<endl;
