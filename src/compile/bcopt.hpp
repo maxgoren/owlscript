@@ -177,6 +177,10 @@ class ByteCodeOptimizer {
                 }
             }
         }
+        bool isRemoveable(vector<Instruction>& reordered, int i) {
+            return  reordered[i].op == defstruct || reordered[i].op == endstruct || 
+                   (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
+        }
         void dfs(BasicBlock* block, int d, set<BasicBlock*>& seen) {
             seen.insert(block);
             for (auto nx : block->successors) {
@@ -198,7 +202,7 @@ class ByteCodeOptimizer {
             if (loud)
                 cout<<"-----------\n";
         }
-        void placeInRPO(vector<Instruction>& codepage, ScopingST& st) {
+        void scheduleInstructions(vector<Instruction>& codepage, ScopingST& st) {
             vector<int> idx_old_to_new(codepage.size(), 0);
             set<int> new_leaders;
             vector<Instruction> reordered;
@@ -227,86 +231,27 @@ class ByteCodeOptimizer {
                 }
             }
             leaders = new_leaders;
-            retargetConstPoolObjects(st.getConstPool(), idx_old_to_new);
             peepholePass(reordered, st, idx_old_to_new);
             codepage.swap(reordered);
         }
-        bool isRemoveable(vector<Instruction>& reordered, int i) {
-            return  reordered[i].op == defstruct || reordered[i].op == endstruct || 
-                   (reordered[i].op == ldaddr && i+1 < reordered.size() && (reordered[i+1].op == stlocal || reordered[i+1].op == stglobal));
-        }
-        void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st, vector<int>& idx_old_to_new) {
-            int i = 0, j = 0;
-            vector<Instruction> codepage;
-            vector<int> final_order(reordered.size(), 0);
-            set<int> new_leaders;
-            codepage.resize(reordered.size());
-            bool didnop = false;
-            while (i < reordered.size()) {
+        void peepholePass(vector<Instruction>& reordered, ScopingST& st, vector<int>& idxmap) {
+            for (int i = 0; i < reordered.size(); i++) {
                 if (reordered[i].op == jump || reordered[i].op == brf) {
-                    int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
+                    int newTarget = idxmap[reordered[i].operand[0].intval];
                     if (newTarget == i+1) {
                         reordered[i].op = nop;
-                        cout<<"Changing Jump to Nop at "<<i<<endl;
-                    } else {
-                        cout<<"Retargeting branch from "<<reordered[i].operand[0].intval<<" to "<<newTarget<<endl;
-                        reordered[i].operand[0].intval = newTarget;
                     }
                 }
-                final_order[i] = j;
-                if (reordered[i].op == nop) {
-                    i++;
-                    codepage.resize(codepage.size()-1);
-                    didnop = true;
-                } else {
-                    codepage[j++] = reordered[i++];
-                }
-            }
-            for (auto m : leaders) {
-                new_leaders.insert(final_order[m]);
-            }
-            leaders = new_leaders;
-            if (didnop) {
-                cout<<"Retarget Pass"<<endl;
-                retargetConstPoolObjects(st.getConstPool(), final_order);
-                removeNopsAndRenumber(codepage, st, final_order);
-            }
-            reordered.swap(codepage);
-        }
-        void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new) {
-            for (int i = 0; i < cp->size(); i++) {
-                if (cp->get(i).type == OBJECT) {
-                    if (cp->get(i).objval->type == CLOSURE) {
-                        cp->get(i).objval->closure->func.start_ip = idx_old_to_new[cp->get(i).objval->closure->func.start_ip];
-                    } else if (cp->get(i).objval->type == CLASS) {
-                        cp->get(i).objval->object->start_ip = idx_old_to_new[cp->get(i).objval->object->start_ip];
-                    }
-                }
-            }
-        }
-        bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
-            int i = cpos;
-            vector<VMInstruction> seen;
-            while (--i >= 0) {
-                if (code[i].op == retfun || code[i].op == retval) seen.push_back(code[i].op);
-                else if (code[i].op == defun && i > addr) if (!seen.empty()) seen.pop_back();
-                if (code[i].op == defun && i == addr)
-                    return seen.empty() || seen.back() == retval;
-            }
-            return false;
-        }
-        void peepholePass(vector<Instruction>& reordered, ScopingST& st, vector<int>& idxmap) {
-            cout<<"\nPeephole Optimization Pass: "<<endl;
-            for (int i = 0; i < reordered.size(); i++) {
                 //tail call elimination
                 if (i+1 < reordered.size() && reordered[i].op == call && reordered[i+1].op == retval) {
                     int cpidx = reordered[i].operand[0].intval;
                     if (cpidx > -1) {
                         auto ent = st.getConstPool()->get(reordered[i].operand[0].intval);
                         if (ent.type == OBJECT && ent.objval->type == CLOSURE) {
-                            int tg = ent.objval->closure->func.start_ip;
-                            if (isTailCall(reordered, i, tg))
+                            int tg = idxmap[ent.objval->closure->func.start_ip];
+                            if (isTailCall(reordered, i, tg)) {
                                 reordered[i].op = tcall;
+                            }
                         }
                     }
                 }
@@ -381,8 +326,66 @@ class ByteCodeOptimizer {
                     }
                 }
             }
-            cout<<"De-NOP Pass: "<<endl;
+            if (loud) {
+                cout<<"De-NOP pass"<<endl;
+            }
             removeNopsAndRenumber(reordered, st, idxmap);
+
+        }
+        void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st, vector<int>& idx_old_to_new) {
+            int i = 0, j = 0;
+            vector<int> final_order(reordered.size(), 0);
+            bool didnop = false;
+            while (i < reordered.size()) {
+                if (reordered[i].op == jump || reordered[i].op == brf) {
+                    int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
+                    if (newTarget != i+1) {
+                        cout<<"Retargeting "<<i<<" From "<<reordered[i].operand[0].intval<<" to "<<newTarget<<endl;
+                        reordered[i].operand[0].intval = newTarget;
+                    }
+                }
+                final_order[i] = j;
+                if (reordered[i].op == nop) {
+                    i++;
+                    cout<<"De-NOPing at "<<i-1<<endl;
+                    didnop = true;
+                } else {
+                    reordered[j++] = reordered[i++];
+                }
+            }
+
+            if (didnop) {
+                reordered.resize(j);
+                final_order.resize(j);
+                retargetConstPoolObjects(st.getConstPool(), idx_old_to_new, final_order);
+                cout<<"\nRetarget Pass:\n---------------\n";
+                removeNopsAndRenumber(reordered, st, final_order);
+            }
+        }
+        void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new, vector<int>& final) {
+            for (int i = 0; i < cp->size(); i++) {
+                if (cp->get(i).type == OBJECT) {
+                    if (cp->get(i).objval->type == CLOSURE) {
+                        cp->get(i).objval->closure->func.start_ip = final[idx_old_to_new[cp->get(i).objval->closure->func.start_ip]];
+                    } else if (cp->get(i).objval->type == CLASS) {
+                        cp->get(i).objval->object->start_ip = final[idx_old_to_new[cp->get(i).objval->object->start_ip]];
+                    }
+                }
+            }
+        }
+        bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
+            int i = cpos;
+            vector<VMInstruction> seen;
+            while (--i >= 0) {
+                if (code[i].op == retfun || code[i].op == retval) {
+                    seen.push_back(code[i].op);
+                } else if (code[i].op == defun && i != addr) {
+                     if (!seen.empty()) { seen.pop_back(); } else { return false; }
+                } else if (code[i].op == defun && i == addr) {
+                    return (seen.empty() || seen.back() == retval);
+                }
+            }
+            return false;
         }
         void buildGraph(vector<Instruction>& codepage, ScopingST& st) {
             partitionBlocks(codepage);
@@ -396,7 +399,7 @@ class ByteCodeOptimizer {
         void optimize(vector<Instruction>& codepage, int numInstr, ScopingST& st) {
             int starting = numInstr;
             buildGraph(codepage, st);
-            placeInRPO(codepage, st);
+            scheduleInstructions(codepage, st);
             int finishing = codepage.size();
             if (loud) {
                 cout<<starting<<" -> "<<finishing<<" instructions. ("<< (1-((double)finishing/(double)starting))*100<<"% reduction)"<<endl;
