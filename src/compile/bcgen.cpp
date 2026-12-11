@@ -25,6 +25,12 @@ void ByteCodeGenerator::optimize() {
 
 vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport, bool doOpt) {
     cs = BUILD_ST;
+    if (!symTable.existsInScope("file_open")) {
+        if (noisey) {
+            cout<<"Initializing Built-in functions."<<endl;
+        }
+        sr.initializeBuiltIns(&symTable);
+    }
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;
     genCode(n, false);
@@ -152,7 +158,7 @@ void ByteCodeGenerator::printByteCode() {
 
 void ByteCodeGenerator::printConstPool() {
     cout<<"Constant Pool: "<<endl;
-    for (int i = 0; i < symTable.getConstPool()->size(); i++) {
+    for (int i = 1; i <= symTable.getConstPool()->size(); i++) {
         cout<<i<<": {"<<symTable.getConstPool()->get(i).toString()<<"}"<<endl;
     }
     cout<<"-------------------"<<endl;

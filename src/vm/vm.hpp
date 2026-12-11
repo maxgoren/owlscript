@@ -2,6 +2,9 @@
 #define vm_hpp
 #include "regex/subset_match.hpp"
 #include "gc.hpp"
+#include <unordered_map>
+#include <memory>
+#include <fstream>
 using namespace std;
 
 static const int BLOCK_CPIDX = -420;
@@ -28,9 +31,10 @@ class VM {
         StackItem& getUpValue(int d, int i);
         StackItem& top(int depth = 0);
         void push(const StackItem& item);
+        unordered_map<long, unique_ptr<fstream>> filehandles;
+        unsigned long next_file_handle = 1;
         StackItem pop();
         ActivationRecord* mostRecentAR(int func_id);
-        void dispatchNativeMethod(string fname);
         void closeOver(Instruction& inst);
         void openBlock(Instruction& inst);
         void closeBlock();
@@ -81,6 +85,9 @@ class VM {
     public:
         VM();
         ~VM();
+        long registerFile(unique_ptr<fstream> file);
+        fstream* getFile(long id);
+        void closeFile(long id);
         ConstPool* getConstPool();
         void run(const vector<Instruction>& cp, int verbosity);
 };

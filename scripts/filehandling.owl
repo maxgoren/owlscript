@@ -1,0 +1,8 @@
+let q := file_open("dshk.txt", "w");
+file_write(q, "mya see, nobody messes with the frog, see?");
+file_close(q);
+
+let j := file_open("dshk.txt", "r");
+let contents := file_read_all(j);
+println contents;
+file_close(j);

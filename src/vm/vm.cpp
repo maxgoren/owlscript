@@ -88,6 +88,18 @@ StackItem VM::pop() {
     return opstk[sp--];
 } 
 
+long VM::registerFile(unique_ptr<fstream> file) {
+    long id = next_file_handle++;
+    filehandles[id] = move(file);
+    return id;
+}
+fstream* VM::getFile(long id) {
+    auto it = filehandles.find(id);
+    return it != filehandles.end() ? it->second.get():nullptr;
+}
+void VM::closeFile(long id) {
+    filehandles.erase(id);
+}
 
 ActivationRecord* VM::mostRecentAR(int func_id) {
     auto x = callstk;
@@ -100,10 +112,10 @@ ActivationRecord* VM::mostRecentAR(int func_id) {
     return x == nullptr ? callstk:x;
 }
 void VM::closeOver(Instruction& inst) {
-    int func_id = inst.operand[0].intval;
+    int func_id = inst.operand[0].asInt();
     auto funcobj = constPool.get(func_id);
-    if (funcobj.type == OBJECT && funcobj.objval->type == CLOSURE) {
-        auto func = funcobj.objval->closure->func;
+    if (funcobj.type == OBJECT && funcobj.asObject()->type == CLOSURE) {
+        auto func = funcobj.asObject()->asClosure()->func;
         auto env = mostRecentAR(func_id);
         Closure* cl = new Closure(func, env);
         func_id = constPool.insert((alloc.alloc(cl)));
@@ -127,10 +139,10 @@ void VM::closeBlock() {
 }
 
 void VM::tailCall(Instruction& inst) {
-    int numArgs = inst.operand[1].intval;
-    int cpIdx = inst.operand[0].intval;
-    if (opstk[sp].type == OBJECT && opstk[sp].objval->type == CLOSURE) {
-        Closure* close = pop().objval->closure;
+    int numArgs = inst.operand[1].asInt();
+    int cpIdx = inst.operand[0].asInt();
+    if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
+        Closure* close = pop().asObject()->closure;
         if (close != nullptr) {
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
@@ -145,10 +157,10 @@ void VM::tailCall(Instruction& inst) {
 }
 
 void VM::callProcedure(Instruction& inst) {
-    int numArgs = inst.operand[1].intval;
-    int cpIdx = inst.operand[0].intval;
-    if (opstk[sp].type == OBJECT && opstk[sp].objval->type == CLOSURE) {
-        Closure* close = pop().objval->closure;
+    int numArgs = inst.operand[1].asInt();
+    int cpIdx = inst.operand[0].asInt();
+    if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
+        Closure* close = pop().asObject()->asClosure(); 
         if (close != nullptr) {
             callstk = new ActivationRecord(numArgs+15, close->func.start_ip, ip, callstk, close->env);
             alloc.registerObject(callstk);
@@ -161,13 +173,14 @@ void VM::callProcedure(Instruction& inst) {
         }
     } else if (cpIdx > -1) {
         StackItem item = constPool.get(cpIdx);
-        if (item.type == OBJECT && item.objval->type == BUILTIN) {
-            NativeFunc fn = item.objval->nativefn->func;
+        if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+            pop();
+            NativeFunc fn = item.asObject()->asBuiltin()->func;
             vector<StackItem> args;
             for (int i = numArgs; i > 0; i--) {
                 args.push_back(pop());
             }
-            push(fn(args));
+            push(fn(*this, args));
             return;
         }
     }
@@ -181,18 +194,18 @@ void VM::retProcedure() {
 }
 
 void VM::invokeMethod(Instruction& inst) {
-    int numArgs = inst.operand[1].intval-1;
-    int idx = inst.operand[0].intval;  
+    int numArgs = inst.operand[1].asInt()-1;
+    int idx = inst.operand[0].asInt();  
     if (numArgs < 0) numArgs = 0;
-    if (top(numArgs).type == OBJECT && top(numArgs).objval->type == CLASS) {
-        string fieldPart = *(constPool.get(idx).objval->strval);
-        string objName = top(numArgs).objval->object->name;
+    if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == CLASS) {
+        string fieldPart = *(constPool.get(idx).asObject()->strval);
+        string objName = top(numArgs).asObject()->object->name;
         auto as_this = top(numArgs);
         auto item = constPool.fetchMethod(idx, objName);
         push(item);
-        if (opstk[sp].type == OBJECT && opstk[sp].objval->type == CLOSURE) {
-            Closure* close = pop().objval->closure;
-            callstk = new ActivationRecord(10, inst.operand[0].intval, ip, callstk, close->env);
+        if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
+            Closure* close = pop().asObject()->closure;
+            callstk = new ActivationRecord(10, inst.operand[0].asInt(), ip, callstk, close->env);
             alloc.registerObject(callstk);
             callstk->locals[0] = as_this;
             for (int i = numArgs; i > 0; i--) {
@@ -209,7 +222,7 @@ void VM::invokeMethod(Instruction& inst) {
 }
 
 void VM::instantiate(Instruction& inst) {
-    ClassObject* master = constPool.get(inst.operand[0].intval).objval->object;
+    ClassObject* master = constPool.get(inst.operand[0].asInt()).asObject()->object;
     ClassObject* clone = new ClassObject(master->name, master->scope);
     clone->instantiated = true;
     for (auto m : master->fields) {
@@ -221,17 +234,17 @@ void VM::instantiate(Instruction& inst) {
 
 void VM::storeGlobal(Instruction& inst) {
     StackItem val = pop();
-    globals->locals[inst.operand[0].intval] =  val;
+    globals->locals[inst.operand[0].asInt()] =  val;
 }
 
 void VM::loadGlobal(Instruction& inst) {
     if (verbLev > 1)
-        cout<<"Load "<<globals->locals[inst.operand[0].intval].toString()<<" from "<<(inst.operand[0].intval)<<endl;
-    push(globals->locals[inst.operand[0].intval]);
+        cout<<"Load "<<globals->locals[inst.operand[0].asInt()].toString()<<" from "<<(inst.operand[0].asInt())<<endl;
+    push(globals->locals[inst.operand[0].asInt()]);
 }
 
 void VM::loadLocal(Instruction& inst) {
-    push(callstk->locals[inst.operand[0].intval]);
+    push(callstk->locals[inst.operand[0].asInt()]);
     if (verbLev > 1)
         cout<<"loaded local: "<<opstk[sp].toString()<<endl;
 } 
@@ -242,13 +255,13 @@ StackItem& VM::getUpValue(int depth, int addr) {
 }
 
 void VM::loadUpval(Instruction& inst) {
-    push(getUpValue(inst.operand[1].intval, inst.operand[0].intval));
+    push(getUpValue(inst.operand[1].asInt(), inst.operand[0].asInt()));
     if (verbLev > 1)
-        cout<<"loaded Upval: "<<opstk[sp].toString()<<"from "<<inst.operand[0].intval<<" of scope "<<(inst.operand[1].intval)<<endl;
+        cout<<"loaded Upval: "<<opstk[sp].toString()<<"from "<<inst.operand[0].asInt()<<" of scope "<<(inst.operand[1].asInt())<<endl;
 } 
 
 void VM::storeLocal(Instruction& inst) {
-    int addr = inst.operand[0].intval;
+    int addr = inst.operand[0].asInt();
     StackItem val = pop();
     callstk->locals[addr] = val;
     if (verbLev > 1)
@@ -256,10 +269,10 @@ void VM::storeLocal(Instruction& inst) {
 }
 
 void VM::storeUpval(Instruction& inst) {
-    int addr = inst.operand[0].intval;
-    walkChain(inst.operand[1].intval)->locals[addr] = pop();
+    int addr = inst.operand[0].asInt();
+    walkChain(inst.operand[1].asInt())->locals[addr] = pop();
     if (verbLev > 1)
-        cout<<"Stored upval at "<<addr<<" in scope "<<(inst.operand[0].intval)<<endl;
+        cout<<"Stored upval at "<<addr<<" in scope "<<(inst.operand[0].asInt())<<endl;
 }
 
 void VM::makeList(Instruction& inst) {
@@ -270,7 +283,7 @@ void VM::makeList(Instruction& inst) {
 void VM::makeSet(Instruction& inst) {
     if (top().type == LIST) {
         StackItem si(new unordered_map<string,StackItem>());
-        for (auto t : *top().objval->list) {
+        for (auto t : *top().asObject()->list) {
             
         }
     } else {
@@ -280,12 +293,12 @@ void VM::makeSet(Instruction& inst) {
 
 void VM::loadIndexed(Instruction& inst) {
     if (top(1).type == OBJECT && top(0).type == NUMBER) {
-        switch (top(1).objval->type) {
+        switch (top(1).asObject()->type) {
             case LIST:
-                top(1) = (top(1).objval->list->at(top(0).numval)); pop(); 
+                top(1) = (top(1).asObject()->asList()->at(top(0).asDouble())); pop(); 
                 return;
             case STRING: 
-                char c = top(1).objval->strval->at(top(0).numval);
+                char c = top(1).asObject()->strval->at(top(0).asDouble());
                 string str;
                 str.push_back(c);
                 int idx = -1;
@@ -300,8 +313,8 @@ void VM::loadIndexed(Instruction& inst) {
     }
 }
 void VM::storeIndexed(Instruction& inst) {
-    if (top(1).type == OBJECT && top(1).objval->type == LIST) {
-        top(1).objval->list->at(top(0).numval) = top(2); 
+    if (top(1).type == OBJECT && top(1).asObject()->type == LIST) {
+        top(1).asObject()->asList()->at(top(0).asDouble()) = top(2); 
         pop();
         top(1) = top();
         pop();
@@ -309,10 +322,10 @@ void VM::storeIndexed(Instruction& inst) {
 }
 
 void VM::loadField(Instruction& inst) {
-    if (top(0).type == OBJECT && top(0).objval->type == CLASS) {
-        int idx = inst.operand[0].intval;    
-        string fieldName = *(constPool.get(idx).objval->strval);
-        auto object = top(0).objval->object;
+    if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
+        int idx = inst.operand[0].asInt();    
+        string fieldName = *(constPool.get(idx).asObject()->strval);
+        auto object = top(0).asObject()->object;
         auto item = object->fields[fieldName];
         top(0) = item;
     }
@@ -328,17 +341,17 @@ bool isListOp(string fname) {
 }
 
 void VM::storeField(Instruction& inst) {
-    if (top(0).type == OBJECT && top(0).objval->type == CLASS) {
-        int idx = inst.operand[0].intval;    
-        string fieldName = *(constPool.get(idx).objval->strval);
-        top(0).objval->object->fields[fieldName] = top(1);
+    if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
+        int idx = inst.operand[0].asInt();    
+        string fieldName = *(constPool.get(idx).asObject()->strval);
+        top(0).asObject()->object->fields[fieldName] = top(1);
         top(1) = top(0);
         pop();
     }
 }
 void VM::loadConst(Instruction& inst) {
     if (inst.operand[0].type == INTEGER) {
-        push((constPool.get(inst.operand[0].intval)));
+        push((constPool.get(inst.operand[0].asInt())));
     } else {
         push((inst.operand[0]));
     }
@@ -349,59 +362,59 @@ void VM::loadAddress(Instruction& inst) {
 }
 
 void VM::randNumber(Instruction& inst) {
-    push(fmod(rand(), inst.operand[0].numval)); 
+    push(fmod(rand(), inst.operand[0].asDouble())); 
 }
 
 void VM::branchOnFalse(Instruction& inst) {
-    bool tmp = pop().boolval;
+    bool tmp = pop().asBool();
     if (tmp == false) {
-        ip = inst.operand[0].intval;
+        ip = inst.operand[0].asInt();
     }
 }
 
 void VM::uncondBranch(Instruction& inst) {
-    ip = inst.operand[0].intval;
+    ip = inst.operand[0].asInt();
 }
 
 void VM::appendList() {
-    if (top(1).type == OBJECT && top(1).objval->type == LIST)
-        top(1).objval->list->push_back(top(0));
+    if (top(1).type == OBJECT && top(1).asObject()->type == LIST)
+        top(1).asObject()->asList()->push_back(top(0));
     pop();
 }
 
 void VM::pushList() {
-    if (top(1).type == OBJECT && top(1).objval->type == LIST)
-        top(1).objval->list->push_front(top(0));
+    if (top(1).type == OBJECT && top(1).asObject()->type == LIST)
+        top(1).asObject()->asList()->push_front(top(0));
     sp-=2;
 }
 void VM::popList() {
-    if (top().type == OBJECT && top().objval->type == LIST) {
-        StackItem t = top().objval->list->front();
-        top().objval->list->pop_front();
+    if (top().type == OBJECT && top().asObject()->type == LIST) {
+        StackItem t = top().asObject()->asList()->front();
+        top().asObject()->asList()->pop_front();
         pop();
         push(t);
     }
 }
 void VM::listLength() {
-    if (top().type == OBJECT && top().objval->type == LIST)
-        top() = ((double)top().objval->list->size());
-    if (top().type == OBJECT && top().objval->type == STRING)
-        top() = ((double)top().objval->strval->size());
+    if (top().type == OBJECT && top().asObject()->type == LIST)
+        top() = ((double)top().asObject()->asList()->size());
+    if (top().type == OBJECT && top().asObject()->type == STRING)
+        top() = ((double)top().asObject()->strval->size());
 }
 void VM::makeRange() {
-    double hi = pop().numval;
-    double lo = pop().numval;
-    if (top(0).type != OBJECT && (top(0).objval->type != LIST)) {
+    double hi = pop().asDouble();
+    double lo = pop().asDouble();
+    if (top(0).type != OBJECT && (top(0).asObject()->type != LIST)) {
         cout<<"Error: ranges require a list context."<<endl;
         return;
     }
     if (lo < hi) {
         for (int i = lo; i <= hi; i++) {
-            top(0).objval->list->push_back((double)i);
+            top(0).asObject()->asList()->push_back((double)i);
         }
     } else {
         for (int i = lo; i >= hi; i--) {
-            top(0).objval->list->push_back((double)i);
+            top(0).asObject()->asList()->push_back((double)i);
         }
     }
 }
@@ -415,60 +428,60 @@ void VM::printTopOfStack() {
     cout<<pop().toString()<<std::flush;
 }
 void VM::unaryOperation(Instruction& inst) {
-    switch (inst.operand[0].intval) {
+    switch (inst.operand[0].asInt()) {
         case VM_NEG: { 
             switch (top().type) {
-                case INTEGER: top().intval = -top().intval; break;
-                case NUMBER:  top().numval = -top().numval; break;
-                case BOOLEAN: top().boolval = !top().boolval; break;
+                case INTEGER: top().setInt(-top().asInt()); break;
+                case NUMBER:  top().setDouble(-top().asDouble()); break;
+                case BOOLEAN: top().setBool(!top().asBool()); break;
             }
         } break;
     }
 }
 void VM::binaryOperation(Instruction& inst) {
-    if (inst.operand[0].intval > 6) {
+    if (inst.operand[0].asInt() > 6) {
         relationOperation(inst);
     } else {
         arithmeticOperation(inst);
     }
 }
 void VM::relationOperation(Instruction& inst) {
-    switch (inst.operand[0].intval) {
+    switch (inst.operand[0].asInt()) {
         case VM_LT:   {
-            top(1).boolval = top(1).lessThan(top(0));
+            top(1).setBool(top(1).lessThan(top(0)));
         } break;
         case VM_GT:   {
-            top(1).boolval = top(0).lessThan(top(1));
+            top(1).setBool(top(0).lessThan(top(1)));
         } break;
         case VM_LTE: {
-            top(1).boolval = (top(1).lessThan(top(0)) || (top(0).equals(top(1))));
+            top(1).setBool((top(1).lessThan(top(0)) || (top(0).equals(top(1)))));
         } break;
         case VM_GTE: {
-            top(1).boolval = (top(0).lessThan(top(1)) || (top(0).equals(top(1))));
+            top(1).setBool((top(0).lessThan(top(1)) || (top(0).equals(top(1)))));
         } break;
         case VM_EQU:  {
-            top(1).boolval = (top(0).equals(top(1))); break;
+            top(1).setBool(top(0).equals(top(1))); break;
         } break;
         case VM_NEQ: {
-            top(1).boolval = !(top(0).equals(top(1))); break;
+            top(1).setBool(!(top(0).equals(top(1)))); break;
         } break;
         case VM_LOGIC_AND: {
-            top(1).boolval = (top(1).boolval && top(0).boolval);
+            top(1).setBool(top(1).asBool() && top(0).asBool());
         } break;
         case VM_LOGIC_OR: {
-            top(1).boolval = (top(1).boolval || top(0).boolval);
+            top(1).setBool(top(1).asBool() || top(0).asBool());
         } break;
         case VM_REGEX: {
-            top(1).boolval = (matchRegex(top(0).toString(), top(1).toString()));
+            top(1).setBool(matchRegex(top(0).toString(), top(1).toString()));
         } break;
     }
     top(1).type = BOOLEAN;
     sp--;
 }
 void VM::arithmeticOperation(Instruction& inst) {
-    switch (inst.operand[0].intval) {
+    switch (inst.operand[0].asInt()) {
         case VM_ADD:  {
-            if ((top(1).type == OBJECT && top(1).objval->type == STRING) || (top(0).type == OBJECT && top(0).objval->type == STRING)) {
+            if ((top(1).type == OBJECT && top(1).asObject()->type == STRING) || (top(0).type == OBJECT && top(0).asObject()->type == STRING)) {
                 string rhs = pop().toString();
                 string lhs = pop().toString();
                 string result = lhs+rhs;
@@ -498,7 +511,7 @@ void VM::arithmeticOperation(Instruction& inst) {
 void VM::increment(Instruction& inst) {
     if (inst.op == incr && top(0).type == NUMBER) top(0).numval += 1;
     else {
-        int addr = inst.operand[0].intval;
+        int addr = inst.operand[0].asInt();
         switch (inst.op) {
             case incglobal: globals->locals[addr].numval += 1; break;
             case inclocal: callstk->locals[addr].numval += 1; break;
@@ -511,7 +524,7 @@ void VM::increment(Instruction& inst) {
 void VM::decrement(Instruction& inst) {
     if (inst.op == decr && top(0).type == NUMBER) top(0).numval -= 1;
     else {
-        int addr = inst.operand[0].intval;
+        int addr = inst.operand[0].asInt();
         switch (inst.op) {
             case decglobal: globals->locals[addr].numval -= 1; break;
             case declocal: callstk->locals[addr].numval -= 1; break;
@@ -522,11 +535,11 @@ void VM::decrement(Instruction& inst) {
 }
 
 void VM::floorvalue() {
-    if (top(0).type == NUMBER) top(0).numval = floor(top(0).numval);
+    if (top(0).type == NUMBER) top(0).numval = floor(top(0).asDouble());
 }
 
 void VM::sqrtvalue() {
-    if (top(0).type == NUMBER) top(0).numval = sqrtf(top(0).numval);
+    if (top(0).type == NUMBER) top(0).numval = sqrtf(top(0).asDouble());
 }
 
 void VM::execute(Instruction& inst) {

@@ -10,6 +10,7 @@ class ConstPool {
     private:
     friend class GarbageCollector;
         unordered_map<string, int> stringPool;
+        unordered_map<string, int> closurePool;
         StackItem* data;
         int n;
         int maxN;

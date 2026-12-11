@@ -11,13 +11,14 @@
 using namespace std;
 
 struct BasicBlock {
+    int block_no;
     int func_level;
     int start_index;
     int fin_index;
     vector<BasicBlock*> predeccesors;
     vector<BasicBlock*> successors;
     vector<BasicBlock*> call_targets;
-    BasicBlock(int s = -1, int f = -1) : start_index(s), fin_index(f), func_level(0) { }
+    BasicBlock(int bno = -1, int s = -1, int f = -1) : block_no(bno), start_index(s), fin_index(f), func_level(0) { }
 };
 
 
@@ -58,9 +59,9 @@ class ByteCodeOptimizer {
             vector<int> leader_idx = findBlockLeaders(codepage);
             int funclev = 0;
             for (int i = 0; i < leader_idx.size()-1; i++) {
-                blocks.push_back({leader_idx[i], leader_idx[i+1]-1});
+                blocks.push_back({i, leader_idx[i], leader_idx[i+1]-1});
                 if (loud) {
-                    cout<<blocks.back().start_index<<" - "<<blocks.back().fin_index<<", "<<funclev<<endl;
+                    cout<<blocks.back().block_no<<": "<<blocks.back().start_index<<" - "<<blocks.back().fin_index<<", "<<funclev<<endl;
                 }
                 for (int j = blocks.back().start_index; j <= blocks.back().fin_index; j++) {
                     switch (codepage[j].op) {
@@ -189,7 +190,7 @@ class ByteCodeOptimizer {
             }
             if (loud) {
                 for (int i = 0; i < d; i++) cout<<" ";
-                cout<<block->start_index<<" - "<<block->fin_index<<endl;
+                cout<<block->block_no<<" ("<<block->start_index<<" - "<<block->fin_index<<")"<<endl;
             }
             rpo.push_front(block);
         }
@@ -221,6 +222,7 @@ class ByteCodeOptimizer {
                             fq.push(c);
                         }
                     }
+                    int ns = reordered.size();
                     for (int i = b->start_index; i <= b->fin_index; i++) {
                         idx_old_to_new[i] = reordered.size();
                         if (!isRemoveable(codepage, i)) {
@@ -228,6 +230,8 @@ class ByteCodeOptimizer {
                         }
                     }
                     new_leaders.insert(idx_old_to_new[b->start_index]);
+                    cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->fin_index<<") -> (";
+                    cout<<ns<<" - "<<reordered.size()-1<<")"<<endl;
                 }
             }
             leaders = new_leaders;

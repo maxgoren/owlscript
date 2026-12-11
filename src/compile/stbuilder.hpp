@@ -1,16 +1,17 @@
 #ifndef st_resolver_hpp
 #define st_resolver_hpp
 #include <iostream>
+#include <fstream>
+#include <sstream>
+#include <memory>
 #include "../parse/ast.hpp"
 #include "scopingst.hpp"
 #include <unordered_map>
+#include "../vm/vm.hpp"
 using namespace std;
 
 static const int GLOBAL_SCOPE = -1;
 static const int LOCAL_SCOPE = 0;
-
-
-StackItem nativeClock(vector<StackItem> args);
 
 class STBuilder {
     private:
@@ -185,16 +186,63 @@ class STBuilder {
         }
 
         void initNativeCalls(ScopingST* st) {
-            int cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("clock", 0, &nativeClock)));
+            int cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("clock", 0, [](VM& vm, vector<StackItem> args) -> StackItem {
+                    return StackItem((double)clock()/CLOCKS_PER_SEC);
+            })));
             st->insert("clock", cpidx);
-            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_open", 2, [](vector<StackItem> args) -> StackItem { return StackItem(); })));
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_open", 2, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                auto fnameStr = args[1].toString();
+                auto modeStr = args[0].toString();
+                std::ios::openmode mode = (modeStr == "w") ? std::ios::out : std::ios::in;
+                auto file = std::make_unique<std::fstream>(fnameStr, mode);
+                return !file->is_open() ? StackItem():StackItem((double)vm.registerFile(move(file))); 
+            })));
             st->insert("file_open", cpidx);
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_close", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                auto fid = (int)args[0].numval;
+                vm.closeFile(fid);
+                return StackItem(17); 
+            })));
+            st->insert("file_close", cpidx);
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_read_all", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                auto fid = (int)args[0].numval;
+                fstream* fs = vm.getFile(fid);
+                ostringstream ss;
+                ss << fs->rdbuf();
+                string strout = ss.str();
+                return StackItem(alloc.alloc(strout)); 
+            })));
+            st->insert("file_read_all", cpidx);
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_read_line", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                auto fid = (int)args[0].numval;
+                fstream* fs = vm.getFile(fid);
+                string strout;
+                getline(*fs, strout);
+                return StackItem(alloc.alloc(strout)); 
+            })));
+            st->insert("file_read_line", cpidx);
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_write", 2, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                auto fid = (int)args[1].numval;
+                auto item = args[0];
+                fstream* fs = vm.getFile(fid);
+                *fs << item.toString();
+                return fid;
+            })));
+            st->insert("file_write", cpidx);
+            st->makeReady("clock");
+            st->makeReady("file_open");
+            st->makeReady("file_close");
+            st->makeReady("file_read_line");
+            st->makeReady("file_read_all");
+            st->makeReady("file_write");
         }
     public:
         STBuilder() { }
+        void initializeBuiltIns(ScopingST* st) {
+            initNativeCalls(st);
+        }
         void buildSymbolTable(astnode* ast, ScopingST* st) {
             symTable = st;
-            initNativeCalls(st);
             buildSymbolTable(ast);
         }
 };

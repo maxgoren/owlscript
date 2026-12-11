@@ -38,6 +38,13 @@ struct StackItem {
     StackItem& mul(StackItem& rhs);
     StackItem& div(StackItem& rhs);
     StackItem& mod(StackItem& rhs);
+    int asInt();
+    StackItem& setInt(int val);
+    double asDouble();
+    StackItem& setDouble(double val);
+    bool asBool();
+    StackItem& setBool(bool val);
+    GCItem* asObject();
 };
 
 struct BlockScope;

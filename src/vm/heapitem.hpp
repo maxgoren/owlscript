@@ -7,7 +7,7 @@
 using namespace std;
 
 enum HeapItemType {
-    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, FILEHANDLE, DICT, CLASS, REF, NILPTR
+    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, CLASS, REF, NILPTR
 };
 
 struct StackItem;
@@ -15,7 +15,6 @@ struct ClassObject;
 struct Closure;
 struct Function;
 struct NativeFN;
-struct FileHandle;
 
 
 string closureToString(Closure* cl);
@@ -23,7 +22,6 @@ string nativeFuncToString(NativeFN* fn);
 string listToString(deque<StackItem>* list);
 string classToString(ClassObject* obj);
 string dictToString(unordered_map<string,StackItem>* dict);
-string fileHandleToString(FileHandle* fh);
 void freeClosure(Closure* cl);
 void freeBuiltin(NativeFN* fn);
 void freeClass(ClassObject* obj);
@@ -36,7 +34,6 @@ struct GCItem : GCObject {
         deque<StackItem>* list;
         ClassObject* object;
         StackItem* reference;
-        FileHandle* fileHandle;
         NativeFN* nativefn;
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
@@ -87,6 +84,21 @@ struct GCItem : GCObject {
         }
         return "(nil)";
     }
+    Closure* asClosure() {
+        return closure;
+    }
+    NativeFN* asBuiltin() {
+        return nativefn;
+    }
+    deque<StackItem>* asList() {
+        return list;
+    }
+    ClassObject* asClass() {
+        return object;
+    }
+    StackItem* asReference() {
+        return reference;
+    }
     bool equals(GCItem* rhs) {
         if (type != rhs->type)
             return false;
@@ -95,6 +107,7 @@ struct GCItem : GCObject {
             case LIST: return listToString(list) == listToString(rhs->list);
             case CLASS: return object == rhs->object;
             case CLOSURE: return closure == rhs->closure;
+            case BUILTIN: return nativefn == rhs->nativefn;
             case REF:   return false;
         }
         return false;

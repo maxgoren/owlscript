@@ -94,3 +94,20 @@ set comprehensions allow for succintly building lists quickly using both named a
     println [ xs as &(let i) -> { i+i; } ];
     println [ xs as &(let i) -> { i+i; } if odd ];
 ```
+
+
+File handling is done through a simple API
+Writing to a new file:
+```
+    let q := file_open("dshk.txt", "w");
+    file_write(q, "myaaaa see, nobody messes with the frog, see?");
+    file_close(q);
+```
+
+Reading an existing file:
+```
+    let j := file_open("dshk.txt", "r");
+    let contents := file_read_all(j);
+    println contents;
+    file_close(j);
+```

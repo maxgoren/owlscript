@@ -5,8 +5,8 @@
 using namespace std;
 
 struct BlockScope;
-
-typedef StackItem (*NativeFunc)(vector<StackItem> args);
+class VM;
+typedef StackItem (*NativeFunc)(VM& vm, vector<StackItem> args);
 
 struct NativeFN {
     NativeFunc func;

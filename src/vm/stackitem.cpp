@@ -183,3 +183,31 @@ StackItem& StackItem::mod(StackItem& rhs) {
     }
     return *this;
 }
+
+StackItem& StackItem::setInt(int val) {
+    intval = val;
+    return *this;
+}
+
+StackItem& StackItem::setDouble(double val) {
+    numval = val;
+    return *this;
+}
+
+StackItem& StackItem::setBool(bool val) {
+    boolval = val;
+    return *this;
+}
+
+int StackItem::asInt() {
+    return intval;
+}
+double StackItem::asDouble() {
+    return numval;
+}
+bool StackItem::asBool() {
+    return boolval;
+}
+GCItem* StackItem::asObject() {
+    return objval;
+}
