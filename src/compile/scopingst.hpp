@@ -123,6 +123,7 @@ class ScopingST {
         void openFunctionScope(string name, int L1);
         void closeScope() ;
         void insert(string name) ;
+        void insert(string name, int cpidx);
         void makeReady(string name);
         bool existsInScope(string name);
         SymbolTableEntry lookup(string name) ;

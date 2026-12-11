@@ -1,9 +1,19 @@
 #ifndef closure_hpp
 #define closure_hpp
 #include "callframe.hpp"
+#include <vector>
 using namespace std;
 
 struct BlockScope;
+
+typedef StackItem (*NativeFunc)(vector<StackItem> args);
+
+struct NativeFN {
+    NativeFunc func;
+    int num_args;
+    string name;
+    NativeFN(string nm, int na, NativeFunc f) : name(nm), num_args(na), func(f) { }
+};
 
 struct Function : GCObject {
     string name;
@@ -45,6 +55,8 @@ struct Closure {
 };
 
 string closureToString(Closure* closure);
+string nativeFuncToString(NativeFN* fn);
 void freeClosure(Closure* cl);
+void freeBuiltin(NativeFN* fn);
 
 #endif

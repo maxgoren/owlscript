@@ -60,6 +60,10 @@ class GCAllocator {
                     freeClosure(item->closure);
                     item->closure = nullptr;
                 } break;
+                case BUILTIN: {
+                    freeBuiltin(item->nativefn);
+                    item->nativefn = nullptr;
+                } break;
                 case CLASS: {
                     freeClass(item->object);
                     item->object = nullptr;
@@ -90,6 +94,12 @@ class GCAllocator {
             GCItem* x = next();
             x->type = LIST;
             x->list = l;
+            return x;
+        }
+        GCItem* alloc(NativeFN* fn) {
+            GCItem* x = next();
+            x->type = BUILTIN;
+            x->nativefn = fn;
             return x;
         }
         GCItem* alloc(ClassObject* l) {

@@ -9,6 +9,7 @@ owlscript:
 	g++ --std=c++17 -c src/compile/compile_stmt.cpp
 	g++ --std=c++17 -c src/compile/compile_load_store.cpp
 	g++ --std=c++17 -c src/compile/scopingst.cpp
+	g++ --std=c++17 -c src/compile/stbuilder.cpp
 	g++ --std=c++17 -c src/vm/callframe.cpp
 	g++ --std=c++17 -c src/vm/closure.cpp
 	g++ --std=c++17 -c src/vm/constpool.cpp

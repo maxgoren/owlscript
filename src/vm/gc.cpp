@@ -11,13 +11,12 @@ bool GarbageCollector::ready() {
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {
     markRoots(callstk, opstk, sp, constPool);
     sweep();
-    GC_LIMIT *= 2;
+    GC_LIMIT = 3*(alloc.getLiveList().size()*sizeof(ActivationRecord));
 }
 
 void GarbageCollector::markObject(GCObject* cur) {
     if (cur == nullptr || cur == NULL)
         return;
-    cur->marked = true;
     if (cur->kind == ITEM) {
         GCItem* curr = (GCItem*)cur;
         if (curr != nullptr && curr->marked == false) {
@@ -36,6 +35,7 @@ void GarbageCollector::markObject(GCObject* cur) {
     } else if (cur->kind == AR) {
         markAR((ActivationRecord*) cur);
     }
+    cur->marked = true;
 }
 
 void GarbageCollector::markItem(StackItem& si) {
@@ -70,7 +70,6 @@ void GarbageCollector::sweep() {
             }
         }
     }
-    //cout<<alloc.getLiveList().size()<<" -> "<<nextGen.size()<<endl;
     alloc.getLiveList().swap(nextGen);
 }
 

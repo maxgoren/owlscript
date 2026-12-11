@@ -7,22 +7,25 @@
 using namespace std;
 
 enum HeapItemType {
-    STRING, FUNCTION, CLOSURE, LIST, FILEHANDLE, DICT, CLASS, REF, NILPTR
+    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, FILEHANDLE, DICT, CLASS, REF, NILPTR
 };
 
 struct StackItem;
 struct ClassObject;
 struct Closure;
 struct Function;
+struct NativeFN;
 struct FileHandle;
 
 
 string closureToString(Closure* cl);
+string nativeFuncToString(NativeFN* fn);
 string listToString(deque<StackItem>* list);
 string classToString(ClassObject* obj);
 string dictToString(unordered_map<string,StackItem>* dict);
 string fileHandleToString(FileHandle* fh);
 void freeClosure(Closure* cl);
+void freeBuiltin(NativeFN* fn);
 void freeClass(ClassObject* obj);
 
 struct GCItem : GCObject {
@@ -34,12 +37,14 @@ struct GCItem : GCObject {
         ClassObject* object;
         StackItem* reference;
         FileHandle* fileHandle;
+        NativeFN* nativefn;
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
     GCItem(Closure* c) : GCObject(ITEM), type(CLOSURE), closure(c) { }
     GCItem(deque<StackItem>* l) : GCObject(ITEM), type(LIST), list(l) { }
     GCItem(ClassObject* o) : GCObject(ITEM), type(CLASS), object(o) { } 
     GCItem(StackItem* r) : GCObject(ITEM), type(REF), reference(r) { }
+    GCItem(NativeFN* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
     GCItem() : GCObject(ITEM), type(NILPTR) { }
     ~GCItem() { }
     GCItem(const GCItem& si) {
@@ -49,6 +54,7 @@ struct GCItem : GCObject {
             case LIST: list = si.list; break;
             case CLASS: object = si.object; break;
             case REF: reference = si.reference; break;
+            case BUILTIN: nativefn = si.nativefn;
         }
         type = si.type;
         kind = si.kind;
@@ -62,6 +68,7 @@ struct GCItem : GCObject {
                 case LIST: list = si.list; break;
                 case CLASS: object = si.object; break;
                 case REF: reference = si.reference; break;
+                case BUILTIN: nativefn = si.nativefn;
             }
             type = si.type;
             kind = si.kind;
@@ -73,6 +80,7 @@ struct GCItem : GCObject {
         switch (type) {
             case STRING: return *(strval);
             case CLOSURE: return closureToString(closure);
+            case BUILTIN: return nativeFuncToString(nativefn);
             case LIST: return listToString(list);
             case CLASS: return "(class)" + classToString(object);
             case REF: return "(reference)";

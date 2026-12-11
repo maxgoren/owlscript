@@ -9,6 +9,9 @@ using namespace std;
 static const int GLOBAL_SCOPE = -1;
 static const int LOCAL_SCOPE = 0;
 
+
+StackItem nativeClock(vector<StackItem> args);
+
 class STBuilder {
     private:
         ScopingST* symTable;
@@ -180,10 +183,18 @@ class STBuilder {
                 }
             }
         }
+
+        void initNativeCalls(ScopingST* st) {
+            int cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("clock", 0, &nativeClock)));
+            st->insert("clock", cpidx);
+            cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN("file_open", 2, [](vector<StackItem> args) -> StackItem { return StackItem(); })));
+            st->insert("file_open", cpidx);
+        }
     public:
         STBuilder() { }
         void buildSymbolTable(astnode* ast, ScopingST* st) {
             symTable = st;
+            initNativeCalls(st);
             buildSymbolTable(ast);
         }
 };

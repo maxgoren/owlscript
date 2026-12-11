@@ -152,6 +152,15 @@ void ScopingST::insert(string name) {
         if (noisey) cout<<name<<" already exists in current scope"<<endl;
     }
 }
+void ScopingST::insert(string name, int cpidx) {
+    if (currentScope->find(name) == currentScope->end()) {
+        int addr = nextAddr();
+        currentScope->insert(name, SymbolTableEntry(name,addr, cpidx, FUNCVAR,depth(currentScope)));
+        if (noisey) cout<<"Inserted: "<<name<<endl;
+    } else {
+        if (noisey) cout<<name<<" already exists in current scope"<<endl;
+    }
+}
 bool ScopingST::existsInScope(string name) {
     if (currentScope == nullptr)
         return false;

@@ -59,6 +59,9 @@ void VM::run(const vector<Instruction>& cp, int verbosity) {
             printCallStack();
         }
         if (verbosity > 1) cout<<"================"<<endl;
+        if (collector.ready()) {
+            collector.run(callstk, opstk, sp, &constPool);
+        }
     }
     collector.run(callstk, opstk, sp, &constPool);
 }
@@ -154,6 +157,17 @@ void VM::callProcedure(Instruction& inst) {
             }
             callstk->locals[0] = close;
             ip = close->func.start_ip;
+            return;
+        }
+    } else if (cpIdx > -1) {
+        StackItem item = constPool.get(cpIdx);
+        if (item.type == OBJECT && item.objval->type == BUILTIN) {
+            NativeFunc fn = item.objval->nativefn->func;
+            vector<StackItem> args;
+            for (int i = numArgs; i > 0; i--) {
+                args.push_back(pop());
+            }
+            push(fn(args));
             return;
         }
     }

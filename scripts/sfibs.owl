@@ -2,6 +2,8 @@ fn fib(let k) {
 	if (k < 2) {
 		return 1;
 	}
-	return fib(k-1)+fib(k-2);
+	return fib(k-2)+fib(k-1);
 }
-println fib(13);
+let s := clock();
+println fib(30);
+println clock() - s;

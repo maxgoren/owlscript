@@ -1,0 +1,2 @@
+let i := clock();
+print clock() - i;
