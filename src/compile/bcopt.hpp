@@ -31,10 +31,10 @@ class ByteCodeOptimizer {
         vector<int> findBlockLeaders(vector<Instruction>& codepage) {
             for (int i = 0; i < codepage.size(); i++) {
                 switch (codepage[i].op) {
-                    case jump:  leaders.insert(codepage[i].operand[0].intval); 
+                    case jump:  leaders.insert(codepage[i].operand[0].asInt()); 
                                 leaders.insert(i+1);
                                 break;
-                    case brf:   leaders.insert(codepage[i].operand[0].intval); 
+                    case brf:   leaders.insert(codepage[i].operand[0].asInt()); 
                                 leaders.insert(i+1); 
                                 break;
                     case defstruct:
@@ -101,7 +101,7 @@ class ByteCodeOptimizer {
                     case retval:
                     case retfun: break;
                     case brf:   {
-                        int target = codepage[blocks[i].fin_index].operand[0].intval;
+                        int target = codepage[blocks[i].fin_index].operand[0].asInt();
                         auto block = findBlock(target);
                         linkBlocks(&blocks[i], block);
                         if (i+1 < blocks.size()) {
@@ -109,7 +109,7 @@ class ByteCodeOptimizer {
                         }
                     } break;
                     case jump:  {
-                        int target = codepage[blocks[i].fin_index].operand[0].intval;
+                        int target = codepage[blocks[i].fin_index].operand[0].asInt();
                         auto block = findBlock(target);
                         linkBlocks(&blocks[i], block);
                     } break;
@@ -142,10 +142,10 @@ class ByteCodeOptimizer {
                             }
                         } break;
                         case mkstruct: {
-                            int idx = codepage[j].operand[0].intval;
+                            int idx = codepage[j].operand[0].asInt();
                             auto clsr = st.getConstPool()->get(idx);
-                            if (clsr.type == OBJECT && clsr.objval->type == CLASS) {
-                                int target = clsr.objval->object->start_ip;
+                            if (clsr.type == OBJECT && clsr.asObject()->type == CLASS) {
+                                int target = clsr.asObject()->asClass()->start_ip;
                                 auto block = findBlock(target);
                                 if (block != nullptr) {
                                     addCallTarget(&blocks[i], block);
@@ -161,10 +161,10 @@ class ByteCodeOptimizer {
                         case mkclosure:
                         case tcall:
                         case call: {
-                            if (codepage[j].operand[0].intval >= 0) {
-                                auto clsr = st.getConstPool()->get(codepage[j].operand[0].intval);
-                                if (clsr.type == OBJECT && clsr.objval->type == CLOSURE) {
-                                    int target = clsr.objval->closure->func.start_ip;
+                            if (codepage[j].operand[0].asInt() >= 0) {
+                                auto clsr = st.getConstPool()->get(codepage[j].operand[0].asInt());
+                                if (clsr.type == OBJECT && clsr.asObject()->type == CLOSURE) {
+                                    int target = clsr.asObject()->asClosure()->func.start_ip;
                                     auto block = findBlock(target);
                                     if (block != nullptr) {
                                         addCallTarget(&blocks[i], block);
@@ -230,8 +230,10 @@ class ByteCodeOptimizer {
                         }
                     }
                     new_leaders.insert(idx_old_to_new[b->start_index]);
-                    cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->fin_index<<") -> (";
-                    cout<<ns<<" - "<<reordered.size()-1<<")"<<endl;
+                    if (loud) {
+                        cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->fin_index<<") -> (";
+                        cout<<ns<<" - "<<reordered.size()-1<<")"<<endl;
+                    }
                 }
             }
             leaders = new_leaders;
@@ -241,18 +243,18 @@ class ByteCodeOptimizer {
         void peepholePass(vector<Instruction>& reordered, ScopingST& st, vector<int>& idxmap) {
             for (int i = 0; i < reordered.size(); i++) {
                 if (reordered[i].op == jump || reordered[i].op == brf) {
-                    int newTarget = idxmap[reordered[i].operand[0].intval];
+                    int newTarget = idxmap[reordered[i].operand[0].asInt()];
                     if (newTarget == i+1) {
                         reordered[i].op = nop;
                     }
                 }
                 //tail call elimination
                 if (i+1 < reordered.size() && reordered[i].op == call && reordered[i+1].op == retval) {
-                    int cpidx = reordered[i].operand[0].intval;
+                    int cpidx = reordered[i].operand[0].asInt();
                     if (cpidx > -1) {
-                        auto ent = st.getConstPool()->get(reordered[i].operand[0].intval);
-                        if (ent.type == OBJECT && ent.objval->type == CLOSURE) {
-                            int tg = idxmap[ent.objval->closure->func.start_ip];
+                        auto ent = st.getConstPool()->get(reordered[i].operand[0].asInt());
+                        if (ent.type == OBJECT && ent.asObject()->type == CLOSURE) {
+                            int tg = idxmap[ent.asObject()->asClosure()->func.start_ip];
                             if (isTailCall(reordered, i, tg)) {
                                 reordered[i].op = tcall;
                             }
@@ -263,9 +265,9 @@ class ByteCodeOptimizer {
                     continue;
                 VMInstruction si = nop;
                 //redundant store -> load sequence elimination
-                if (i+1 < reordered.size() && reordered[i].op == stlocal && reordered[i+1].op == ldlocal && reordered[i].operand[0].intval == reordered[i+1].operand[0].intval) {
+                if (i+1 < reordered.size() && reordered[i].op == stlocal && reordered[i+1].op == ldlocal && reordered[i].operand[0].asInt() == reordered[i+1].operand[0].asInt()) {
                     si = stlocal;
-                } else if (i+1 < reordered.size() && reordered[i].op == stglobal && reordered[i+1].op == ldglobal && reordered[i].operand[0].intval == reordered[i+1].operand[0].intval) {
+                } else if (i+1 < reordered.size() && reordered[i].op == stglobal && reordered[i+1].op == ldglobal && reordered[i].operand[0].asInt() == reordered[i+1].operand[0].asInt()) {
                     si = stglobal;
                 }
                 if (si != nop) {
@@ -276,13 +278,13 @@ class ByteCodeOptimizer {
                     i++;
                 }
                 if (leaders.count(i+2)) continue;
-                if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
+                if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == incr && reordered[i+2].op == stlocal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = inclocal;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = incglobal;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = declocal;
-                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].intval == reordered[i+2].operand[0].intval) {
+                } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = decglobal;
                 }
                 if (si != nop) {
@@ -298,16 +300,16 @@ class ByteCodeOptimizer {
                         double lhs = reordered[i].operand[0].numval;
                         double rhs = reordered[i+1].operand[0].numval;
                         bool didchange = false;
-                        switch (reordered[i+2].operand[0].intval) {
-                            case VM_ADD: reordered[i].operand[0].numval = lhs+rhs; didchange = true; break;
-                            case VM_DIV: reordered[i].operand[0].numval = lhs/rhs; didchange = true; break;
-                            case VM_SUB: reordered[i].operand[0].numval = lhs-rhs; didchange = true; break;
-                            case VM_MUL: reordered[i].operand[0].numval = lhs*rhs; didchange = true; break;
-                            case VM_EQU: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs==rhs; didchange = true; break;
-                            case VM_LT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs<rhs; didchange = true; break;
-                            case VM_LTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs<=rhs; didchange = true; break;
-                            case VM_GT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs>rhs; didchange = true; break;
-                            case VM_GTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].boolval = lhs>=rhs; didchange = true; break;
+                        switch (reordered[i+2].operand[0].asInt()) {
+                            case VM_ADD: reordered[i].operand[0].setDouble(lhs+rhs); didchange = true; break;
+                            case VM_DIV: reordered[i].operand[0].setDouble(lhs/rhs); didchange = true; break;
+                            case VM_SUB: reordered[i].operand[0].setDouble(lhs-rhs); didchange = true; break;
+                            case VM_MUL: reordered[i].operand[0].setDouble(lhs*rhs); didchange = true; break;
+                            case VM_EQU: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].setBool(lhs==rhs); didchange = true; break;
+                            case VM_LT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].setBool(lhs<rhs); didchange = true; break;
+                            case VM_LTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].setBool(lhs<=rhs); didchange = true; break;
+                            case VM_GT:  reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].setBool(lhs>rhs); didchange = true; break;
+                            case VM_GTE: reordered[i].operand[0].type = BOOLEAN; reordered[i].operand[0].setBool(lhs>=rhs); didchange = true; break;
                             default: break;
                         }
                         if (didchange) {
@@ -319,10 +321,10 @@ class ByteCodeOptimizer {
                     }
                 } else if (i+1 < reordered.size() && reordered[i+1].op == unop && reordered[i].op == ldconst) {
                     switch (reordered[i].operand[0].type) {
-                        case NUMBER:  reordered[i].operand[0].numval = -reordered[i].operand[0].numval; 
+                        case NUMBER:  reordered[i].operand[0].setDouble(-reordered[i].operand[0].asDouble()); 
                                       reordered[i+1].op = nop; i++; 
                                       break;
-                        case BOOLEAN: reordered[i].operand[0].boolval = !reordered[i].operand[0].boolval; 
+                        case BOOLEAN: reordered[i].operand[0].setBool(!reordered[i].operand[0].asBool()); 
                                       reordered[i+1].op = nop; i++; 
                                       break;
                         default:
@@ -334,7 +336,6 @@ class ByteCodeOptimizer {
                 cout<<"De-NOP pass"<<endl;
             }
             removeNopsAndRenumber(reordered, st, idxmap);
-
         }
         void removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st, vector<int>& idx_old_to_new) {
             int i = 0, j = 0;
@@ -342,16 +343,20 @@ class ByteCodeOptimizer {
             bool didnop = false;
             while (i < reordered.size()) {
                 if (reordered[i].op == jump || reordered[i].op == brf) {
-                    int newTarget = idx_old_to_new[reordered[i].operand[0].intval];
+                    int newTarget = idx_old_to_new[reordered[i].operand[0].asInt()];
                     if (newTarget != i+1) {
-                        cout<<"Retargeting "<<i<<" From "<<reordered[i].operand[0].intval<<" to "<<newTarget<<endl;
-                        reordered[i].operand[0].intval = newTarget;
+                        if (loud) {
+                            cout<<"Retargeting "<<i<<" From "<<reordered[i].operand[0].asInt()<<" to "<<newTarget<<endl;
+                        }
+                        reordered[i].operand[0].setInt(newTarget);
                     }
                 }
                 final_order[i] = j;
                 if (reordered[i].op == nop) {
+                    if (loud) {
+                        cout<<"De-NOPing at "<<i<<endl;
+                    }
                     i++;
-                    cout<<"De-NOPing at "<<i-1<<endl;
                     didnop = true;
                 } else {
                     reordered[j++] = reordered[i++];
@@ -362,17 +367,19 @@ class ByteCodeOptimizer {
                 reordered.resize(j);
                 final_order.resize(j);
                 retargetConstPoolObjects(st.getConstPool(), idx_old_to_new, final_order);
-                cout<<"\nRetarget Pass:\n---------------\n";
+                if (loud) {
+                    cout<<"\nRetarget Pass:\n---------------\n";
+                }
                 removeNopsAndRenumber(reordered, st, final_order);
             }
         }
         void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new, vector<int>& final) {
             for (int i = 0; i < cp->size(); i++) {
                 if (cp->get(i).type == OBJECT) {
-                    if (cp->get(i).objval->type == CLOSURE) {
-                        cp->get(i).objval->closure->func.start_ip = final[idx_old_to_new[cp->get(i).objval->closure->func.start_ip]];
-                    } else if (cp->get(i).objval->type == CLASS) {
-                        cp->get(i).objval->object->start_ip = final[idx_old_to_new[cp->get(i).objval->object->start_ip]];
+                    if (cp->get(i).asObject()->type == CLOSURE) {
+                        cp->get(i).asObject()->asClosure()->func.start_ip = final[idx_old_to_new[cp->get(i).asObject()->asClosure()->func.start_ip]];
+                    } else if (cp->get(i).asObject()->type == CLASS) {
+                        cp->get(i).asObject()->asClass()->start_ip = final[idx_old_to_new[cp->get(i).asObject()->asClass()->start_ip]];
                     }
                 }
             }
@@ -397,7 +404,7 @@ class ByteCodeOptimizer {
             addInterProcedureEdges(codepage, st);
         }
     public:
-        ByteCodeOptimizer(bool noisey = true) {
+        ByteCodeOptimizer(bool noisey = false) {
             loud = noisey;
         }
         void optimize(vector<Instruction>& codepage, int numInstr, ScopingST& st) {

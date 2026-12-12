@@ -12,7 +12,9 @@ using namespace std;
 
 enum SIType {
     NIL, INTEGER, NUMBER, BOOLEAN, OBJECT
- };
+};
+
+static string typeAsStr[] = { "nil", "integer", "real", "boolean", "object"};
 
 struct StackItem {
     int type;

@@ -4,6 +4,13 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
     verbLev = verbosity;
+    for (auto [name, addr] : constPool.builtIns()) {
+        auto tmp = constPool.get(addr);
+        if (tmp.type == OBJECT && tmp.asObject()->type == BUILTIN) {
+            globals->locals[addr] = tmp;
+            globals->num_locals++;
+        }
+    }
 }
 
 VM::VM() {
@@ -171,8 +178,8 @@ void VM::callProcedure(Instruction& inst) {
             ip = close->func.start_ip;
             return;
         }
-    } else if (cpIdx > -1) {
-        StackItem item = constPool.get(cpIdx);
+    } else if (cpIdx > -1 || opstk[sp].type == OBJECT && opstk[sp].asObject()->type == BUILTIN) {
+        StackItem item = cpIdx == -1 ? opstk[sp]:constPool.get(cpIdx);
         if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
             pop();
             NativeFunc fn = item.asObject()->asBuiltin()->func;

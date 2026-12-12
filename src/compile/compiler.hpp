@@ -4,6 +4,7 @@
 #include <vector>
 #include "../lex/lexer.hpp"
 #include "../parse/parser.hpp"
+#include "../vm/vm.hpp"
 #include "bcgen.hpp"
 #include "compiler_state.hpp"
 using namespace std;

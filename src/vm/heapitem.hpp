@@ -10,6 +10,8 @@ enum HeapItemType {
     STRING, FUNCTION, CLOSURE, BUILTIN, LIST, CLASS, REF, NILPTR
 };
 
+static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "class", "reference", "nilptr"};
+
 struct StackItem;
 struct ClassObject;
 struct Closure;

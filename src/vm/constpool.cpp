@@ -79,6 +79,8 @@ int ConstPool::insert(StackItem item) {
         if (!strval.empty()) {
             stringPool.insert(make_pair(strval, addr));
         }
+    } else if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+        builtins.insert(make_pair(item.asObject()->asBuiltin()->name, addr));
     }
     return addr;
 }
@@ -99,6 +101,10 @@ StackItem& ConstPool::fetchMethod(int indx, string objName) {
 
 StackItem& ConstPool::get(int indx) {
     return data[indx];
+}
+
+unordered_map<string, int>& ConstPool::builtIns() {
+    return builtins;
 }
 
 int ConstPool::size() {

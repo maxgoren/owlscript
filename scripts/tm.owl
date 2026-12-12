@@ -7,3 +7,5 @@ println ok;
 println no;
 println ok(3.1);
 println no(3.1);
+println type_is(ok);
+println type_is(no);

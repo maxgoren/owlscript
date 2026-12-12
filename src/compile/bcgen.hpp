@@ -20,6 +20,7 @@ class  ByteCodeGenerator {
         int highCI;
         ScopingST symTable;
         STBuilder sr;
+        VM* vmptr;
         int scopeLevel();
         void emit(Instruction inst);
         int skipEmit(int numSpaces);

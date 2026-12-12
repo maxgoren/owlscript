@@ -1,0 +1,5 @@
+let xs := [1, "hi", [42 ], 13 ];
+for (x of xs) {
+    println type_is(x);
+}
+println [ xs as type_is ];
