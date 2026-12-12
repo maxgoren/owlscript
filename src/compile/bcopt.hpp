@@ -297,8 +297,8 @@ class ByteCodeOptimizer {
                 //constant folding
                 if (i+2 < reordered.size() && reordered[i+2].op == binop && reordered[i].op == ldconst && reordered[i+1].op == ldconst) {
                     if (reordered[i].operand[0].type == NUMBER && reordered[i+1].operand[0].type == NUMBER) {
-                        double lhs = reordered[i].operand[0].numval;
-                        double rhs = reordered[i+1].operand[0].numval;
+                        double lhs = reordered[i].operand[0].asDouble();
+                        double rhs = reordered[i+1].operand[0].asDouble();
                         bool didchange = false;
                         switch (reordered[i+2].operand[0].asInt()) {
                             case VM_ADD: reordered[i].operand[0].setDouble(lhs+rhs); didchange = true; break;

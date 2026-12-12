@@ -16,6 +16,7 @@ class VM {
         static const int LOCAL_SCOPE = 0;
         friend class GarbageCollector;
         bool running = false;
+        bool warm = false;
         int verbLev;
         Instruction haltSentinel;
         vector<Instruction> codePage;
@@ -81,6 +82,8 @@ class VM {
         void printInstruction(Instruction& inst);
         void printOperandStack() ;
         void printCallStack();
+        void stackTrace();
+        void error(string errstr);
         void init(const vector<Instruction>& cp, int verbosity);
     public:
         VM();

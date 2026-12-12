@@ -1,0 +1,14 @@
+{* creates interleaving recursive calls before causing an error to exercise stack tracing *}
+def A(let k) { 
+    if (k < 0) { 
+        return ohsnap(); 
+    } 
+    return B(k-1); 
+}
+def B(let k) {
+    if (k > -1) { 
+        return A(k-1); 
+    } 
+    return B(-2); 
+}
+A(9);

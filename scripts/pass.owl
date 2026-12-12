@@ -1,4 +1,4 @@
-let m := 0;
+let m := 3;
 fn f(let n) {
     return m+n;
 }

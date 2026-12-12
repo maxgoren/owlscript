@@ -27,7 +27,7 @@ ConstPool::ConstPool() {
 ConstPool::~ConstPool() {
     for (int i = 0; i < maxN; i++) {
         if (data[i].type == OBJECT) {
-            alloc.free(data[i].objval);
+            alloc.free(data[i].asObject());
         }
     }
     delete [] data;
@@ -61,11 +61,16 @@ int ConstPool::getStringIndex(string str) {
 }
 int ConstPool::insert(StackItem item) {
     string strval;
-    if (item.type == OBJECT && item.objval->type == STRING) {
+    if (item.type == OBJECT && item.asObject()->type == STRING) {
         strval = item.toString();
         if (stringPool.find(strval) != stringPool.end()) {
-            alloc.free(item.objval);
+            alloc.free(item.asObject());
             return stringPool.at(strval);
+        }
+    } else if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+        strval = item.asObject()->asBuiltin()->name;
+        if (builtins.find(strval) != builtins.end()) {
+            return builtins.at(strval);
         }
     } else {
         for (int i = 0; i < n; i++) {
@@ -75,7 +80,7 @@ int ConstPool::insert(StackItem item) {
     }
     int addr = nextAddress();
     data[addr] = item;
-    if (item.type == OBJECT && item.objval->type == STRING) {
+    if (item.type == OBJECT && item.asObject()->type == STRING) {
         if (!strval.empty()) {
             stringPool.insert(make_pair(strval, addr));
         }
@@ -86,11 +91,11 @@ int ConstPool::insert(StackItem item) {
 }
 
 StackItem& ConstPool::fetchMethod(int indx, string objName) {
-    if (data[indx].type == OBJECT && data[indx].objval->type == STRING) {
-        string name = *(data[indx].objval->strval);
+    if (data[indx].type == OBJECT && data[indx].asObject()->type == STRING) {
+        string name = data[indx].asObject()->toString();
         name = objName+"_"+name;
         for (int i = 0; i < n; i++) {
-            if (data[i].type == OBJECT && data[i].objval->type == CLOSURE && data[i].objval->closure->func.name == name) {
+            if (data[i].type == OBJECT && data[i].asObject()->type == CLOSURE && data[i].asObject()->asClosure()->func.name == name) {
                     return data[i];
             }
         }

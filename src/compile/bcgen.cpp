@@ -19,7 +19,7 @@ void ByteCodeGenerator::setDebug(bool dbg) {
 }
 
 void ByteCodeGenerator::optimize() {
-    ByteCodeOptimizer cfg;
+    ByteCodeOptimizer cfg(noisey);
     cfg.optimize(code, cpos, symTable);
 }
 

@@ -13,6 +13,9 @@ struct NativeFN {
     int num_args;
     string name;
     NativeFN(string nm, int na, NativeFunc f) : name(nm), num_args(na), func(f) { }
+    bool operator==(const NativeFN& nf) const {
+        return name == nf.name;
+    }
 };
 
 struct Function : GCObject {

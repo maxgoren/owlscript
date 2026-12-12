@@ -4,13 +4,17 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
     verbLev = verbosity;
-    for (auto [name, addr] : constPool.builtIns()) {
-        auto tmp = constPool.get(addr);
-        if (tmp.type == OBJECT && tmp.asObject()->type == BUILTIN) {
-            globals->locals[addr] = tmp;
-            globals->num_locals++;
+    if (warm == false) {
+        for (auto [name, addr] : constPool.builtIns()) {
+            auto tmp = constPool.get(addr);
+            if (tmp.type == OBJECT && tmp.asObject()->type == BUILTIN) {
+                globals->locals[addr] = tmp;
+                globals->num_locals++;
+            }
         }
+        warm = true;
     }
+    running = true;
 }
 
 VM::VM() {
@@ -19,6 +23,7 @@ VM::VM() {
     haltSentinel = Instruction(halt);
     globals =  new ActivationRecord(255, GLOBAL_SCOPE,0, nullptr, nullptr);
     callstk = globals;
+    warm = false;
 }
 VM::~VM() {
     for (int i = sp; i > -1; i--) {
@@ -45,10 +50,9 @@ ConstPool* VM::getConstPool() {
 
 void VM::run(const vector<Instruction>& cp, int verbosity) {
     init(cp, verbosity);
-    running = true;
     while (running) {
         if (sp >= MAX_OP_STACK) {
-            cout<<"Error: Out of stack space, yo."<<endl;
+            error("Error: Out of stack space, yo.");
             running = false;
             break;
         }
@@ -128,7 +132,7 @@ void VM::closeOver(Instruction& inst) {
         func_id = constPool.insert((alloc.alloc(cl)));
         push(constPool.get(func_id));
     } else {
-        cout<<"Fatal Error: Invalid Environment."<<endl;
+        error("Fatal error: Invalid environment.");
         running = false;
     }
 }
@@ -159,7 +163,7 @@ void VM::tailCall(Instruction& inst) {
             return;
         }
     }
-    cout <<"Fatal error: attempted function application without a function. ("<<cpIdx<<")"<<endl;
+    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")");
     running = false;
 }
 
@@ -169,7 +173,7 @@ void VM::callProcedure(Instruction& inst) {
     if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
         Closure* close = pop().asObject()->asClosure(); 
         if (close != nullptr) {
-            callstk = new ActivationRecord(numArgs+15, close->func.start_ip, ip, callstk, close->env);
+            callstk = new ActivationRecord(numArgs+15, cpIdx, ip, callstk, close->env);
             alloc.registerObject(callstk);
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
@@ -191,7 +195,7 @@ void VM::callProcedure(Instruction& inst) {
             return;
         }
     }
-    cout <<"Fatal error: attempted function application without a function. ("<<cpIdx<<")"<<endl;
+    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")");
     running = false;
 }
 
@@ -221,10 +225,10 @@ void VM::invokeMethod(Instruction& inst) {
             pop();
             ip = close->func.start_ip;
         } else {
-            cout<<"Could'nt find a method named "<<fieldPart<<endl;
+            error("Could'nt find a method named "+fieldPart);
         }   
     } else {
-        cout<<"Expected Object, but didnt get one."<<endl;
+        error("Expected Object, but didnt get one.");
     }
 }
 
@@ -412,7 +416,7 @@ void VM::makeRange() {
     double hi = pop().asDouble();
     double lo = pop().asDouble();
     if (top(0).type != OBJECT && (top(0).asObject()->type != LIST)) {
-        cout<<"Error: ranges require a list context."<<endl;
+        error("Error: ranges require a list context.");
         return;
     }
     if (lo < hi) {
@@ -629,4 +633,20 @@ void VM::printCallStack() {
         x = x->control;
     }            
     
+}
+
+void VM::stackTrace() {
+    running = false;
+    for (auto x = callstk; x; x = x->control) {
+        auto t = constPool.get(x->cp_index);
+        if (x->control) cout<<"["<<t.toString()<<"] ";
+        else cout<<"[(global)] "<<endl;
+        if (x->ret_addr-1 > 0)
+            printInstruction(codePage[x->ret_addr-1]);
+    }
+}
+
+void VM::error(string errstr) {
+    cout<<errstr<<endl;
+    stackTrace();
 }

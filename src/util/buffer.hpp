@@ -44,7 +44,18 @@ class StringBuffer : public CharBuffer {
             string slice;
             for (int i = start, k = 0; k <= matchlen; k++, i++) {
                 if (buff[i] == '"') continue;
-                slice.push_back(buff[i]);
+                if (buff[i] == '\\' && i+1 < buff.length()) {
+                    switch (buff[i+1]) {
+                        case 'n': slice.push_back('\n'); i++; break;
+                        case 't': slice.push_back('\t'); i++; break;
+                        case 'r': slice.push_back('\r'); i++; break;
+                        default:
+                            slice.push_back(buff[i]);
+                            break;
+                    }
+                } else {
+                    slice.push_back(buff[i]);
+                }
             }
             return slice;
         }
@@ -107,7 +118,18 @@ class FileStringBuffer : public CharBuffer {
             for (int k = line_start; k <= line_pos && j <= matchlen; k++) {
                 for (int n = t > 0 ? 0:start; n < lines[line_pos].length() && j <= matchlen; n++, j++) {
                     if (lines[k][n] == '"') continue;
-                    slice.push_back(lines[k][n]);
+                    if (lines[k][n] == '\\' && n+1 < lines[k].length()) {
+                        switch (lines[k][n+1]) {
+                            case 'n': slice.push_back('\n'); n++; matchlen--; break;
+                            case 't': slice.push_back('\t'); n++; matchlen--; break;
+                            case 'r': slice.push_back('\r'); n++; matchlen--; break;
+                            default:
+                                slice.push_back(lines[k][n]);
+                                break;
+                        }
+                    } else {
+                        slice.push_back(lines[k][n]);
+                    }
                 }
                 t++;
             }

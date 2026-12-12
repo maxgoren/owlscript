@@ -1,8 +1,8 @@
-let q := file_open("dshk.txt", "w");
-file_write(q, "mya see, nobody messes with the frog, see?");
-file_close(q);
+let q := openFile("dshk.txt", "w");
+writeFile(q, "mya see, nobody messes with the frog, see?\n have you seen them!?\n");
+closeFile(q);
 
-let j := file_open("dshk.txt", "r");
-let contents := file_read_all(j);
-println contents;
-file_close(j);
+let j := openFile("dshk.txt", "r");
+let contents := slurpFile(j);
+print contents;
+closeFile(j);

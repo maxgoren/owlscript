@@ -113,7 +113,7 @@ void ScopingST::openFunctionScope(string name, int L1) {
     if (currentScope->find(name) != currentScope->end()) {
        if (noisey) cout<<"Ropened function scope for "<<name<<endl;
         BlockScope* ns = currentScope->find(name).scope;
-        constPool->get(currentScope->find(name).constPoolIndex).objval->closure->func.start_ip = L1;
+        constPool->get(currentScope->find(name).constPoolIndex).asObject()->asClosure()->func.start_ip = L1;
         currentScope = ns;
     } else {
         if (noisey) cout<<"Created Function Scope for "<<name<<endl;
