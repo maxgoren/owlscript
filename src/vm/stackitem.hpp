@@ -2,10 +2,7 @@
 #define stackitem_hpp
 #include <iostream>
 #include <unordered_map>
-#include <cmath>
-#include <cstring>
 #include <deque>
-#include "alloc.hpp"
 #include "heapitem.hpp"
 using namespace std;
 

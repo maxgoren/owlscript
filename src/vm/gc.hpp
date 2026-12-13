@@ -10,13 +10,13 @@ using namespace std;
 class GarbageCollector {
     private:
         void markObject(GCObject* curr);
-        void markItem(StackItem& si) ;
+        void markItem(StackItem* si) ;
         void markAR(ActivationRecord* callframe);
         void sweep() ;
         void markOpStack(StackItem ops[], int sp);
         void markConstPool(ConstPool* constPool);
         void markRoots(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool);
-        unsigned int GC_LIMIT;
+        unsigned long GC_LIMIT;
     public:
         GarbageCollector();
         bool ready();

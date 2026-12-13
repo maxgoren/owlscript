@@ -3,11 +3,10 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include <memory>
 #include "../parse/ast.hpp"
 #include "scopingst.hpp"
-#include <unordered_map>
 #include "../vm/vm.hpp"
+#include "../vm/primitives.hpp"
 using namespace std;
 
 static const int GLOBAL_SCOPE = -1;
@@ -184,134 +183,23 @@ class STBuilder {
                 }
             }
         }
-        void installNative(ScopingST* st, string name, int numArgs, NativeFunc func) {
-            int cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN(name, numArgs, func)));
-            st->insert(name, cpidx);
-            st->makeReady(name);
-        }
-        void initNativeCalls(ScopingST* st) {
-            
-            installNative(st, "clock", 0, [](VM& vm, vector<StackItem> args) -> StackItem {
-                    return StackItem((double)clock()/CLOCKS_PER_SEC);
-            });
-            installNative(st, "ord", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.empty()) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem(-1);                
-                }
-                StackItem item = args[0];
-                if (item.type == OBJECT && item.objval->type == STRING) {
-                    string val = item.toString();
-                    return StackItem((int)val[0]);
-                }
-                return StackItem();
-            });
-            installNative(st, "chr", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.empty()) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem(-1);                
-                }
-                StackItem item = args[0];
-                if (item.type == NUMBER) {
-                    string val;
-                    val.push_back((char)item.asDouble());
-                    return StackItem(alloc.alloc(val));
-                } else if (item.type == INTEGER) {
-                    string val;
-                    val.push_back((char)item.asInt());
-                    return StackItem(alloc.alloc(val));
-                }
-                return StackItem();
-            });
-            installNative(st, "openFile", 2, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.size() < 2) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem(-1);
-                }
-                auto fnameStr = args[1].toString();
-                auto modeStr = args[0].toString();
-                std::ios::openmode mode = (modeStr == "w") ? std::ios::out : std::ios::in;
-                auto file = std::make_unique<std::fstream>(fnameStr, mode);
-                return !file->is_open() ? StackItem():StackItem((double)vm.registerFile(move(file))); 
-            });
-            
-            installNative(st, "closeFile", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.empty()) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem(-1);
-                }
-                auto fid = (int)args[0].numval;
-                vm.closeFile(fid);
-                return StackItem(17); 
-            });
-            
-            installNative(st, "slurpFile", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.empty()) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem();
-                }
-                auto fid = (int)args[0].numval;
-                fstream* fs = vm.getFile(fid);
-                ostringstream ss;
-                ss << fs->rdbuf();
-                string strout = ss.str();
-                return StackItem(alloc.alloc(strout)); 
-            });
-            
-            installNative(st, "readFileLine", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.empty()) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem();
-                }
-                auto fid = (int)args[0].numval;
-                fstream* fs = vm.getFile(fid);
-                string strout;
-                getline(*fs, strout);
-                return StackItem(alloc.alloc(strout)); 
-            });
-            
-            installNative(st, "writeFile", 2, [](VM& vm, vector<StackItem> args) -> StackItem { 
-                if (args.size() < 2) {
-                    cout<<"Error: Invalid arguments"<<endl;
-                    return StackItem(-1);
-                }
-                auto fid = (int)args[1].numval;
-                auto item = args[0];
-                fstream* fs = vm.getFile(fid);
-                *fs << item.toString();
-                return fid;
-            });
-            installNative(st, "readLine", 1, [](VM& vm, vector<StackItem> args) -> StackItem {
-                if (!args.empty()) {
-                    cout<<args[0].toString()<<" ";
-                }
-                string buff;
-                getline(cin, buff);
-                return StackItem(alloc.alloc(buff));
-            });
-            installNative(st, "typeOf", 1, [](VM& vm, vector<StackItem> args) -> StackItem {
-                if (args.empty())
-                    return StackItem();
-                if (args[0].type == OBJECT) {
-                    return StackItem(alloc.alloc(gcTypeAsStr[args[0].asObject()->type]));
-                }
-                return StackItem(alloc.alloc(typeAsStr[args[0].type]));
-            });
-            installNative(st, "instanceOf", 1, [](VM& vm, vector<StackItem> args) -> StackItem {
-                if (args.empty()) {
-                    return StackItem();
-                }
-                if (args[0].type == OBJECT && args[0].asObject()->type == CLASS) {
-                    return StackItem(alloc.alloc(args[0].asObject()->asClass()->name));
-                }
-                cout<<"Error: Expected a class."<<endl;
-                return StackItem(-1);
-            });
-        }
     public:
         STBuilder() { }
-        void initializeBuiltIns(ScopingST* st) {
-            initNativeCalls(st);
+        void initializePrimitives(ScopingST* st) {
+            installPrimitive(st, "openFile", 2, &openFile);
+            installPrimitive(st, "closeFile", 1, &closeFile);
+            installPrimitive(st, "slurpFile", 1, &slurpFile);
+            installPrimitive(st, "readFileLine", 1, &readFileLine);
+            installPrimitive(st, "writeFile", 2, &writeFile);
+            installPrimitive(st, "readLine", 1, &readLine);
+            installPrimitive(st, "typeOf", 1, &typeOf);
+            installPrimitive(st, "instanceOf", 1, &instOf);
+            installPrimitive(st, "clock", 0, &clock);
+            installPrimitive(st, "ord", 1, &ord);
+            installPrimitive(st, "chr", 1, &chr);
+            installPrimitive(st, "cos", 1, &mathFuncs);
+            installPrimitive(st, "sin", 1, &mathFuncs);
+            installPrimitive(st, "tan", 1, &mathFuncs);
         }
         void buildSymbolTable(astnode* ast, ScopingST* st) {
             symTable = st;

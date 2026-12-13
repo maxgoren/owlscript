@@ -1,10 +1,8 @@
 #ifndef alloc_hpp
 #define alloc_hpp
 #include <iostream>
-#include <unordered_set>
-#include <deque>
+#include "callframe.hpp"
 #include "heapitem.hpp"
-#include "stackitem.hpp"
 using namespace std;
 
 
@@ -12,15 +10,15 @@ class GCAllocator {
     private:
         friend class GarbageCollector;
         GCObject* live_items;
-        deque<GCItem*> free_list;
+        GCItem* item_free_list;
         int live_count;
         GCItem* next() {
             GCItem* x = nullptr;
-            if (free_list.empty()) {
+            if (item_free_list == nullptr) {
                 x = new GCItem();
             } else {
-                x = free_list.front();
-                free_list.pop_front();
+                x = item_free_list;
+                item_free_list = (GCItem*)(item_free_list->next);
             }
             x->marked = false;
             x->kind = ITEM;
@@ -32,14 +30,29 @@ class GCAllocator {
         }
     public:
         GCAllocator() {
-
+            live_count = 0;
+            item_free_list = nullptr;
         }
         ~GCAllocator() {
+            int l = 0, f = 0;
             while (live_items != nullptr) {
                 auto m = live_items;
                 live_items = live_items->next;
                 delete m;
+                l++;
             }
+            while (item_free_list != nullptr) {
+                f++;
+                auto m = item_free_list;
+                item_free_list = (GCItem*)item_free_list->next;
+                delete m;
+            }
+            cout<<"\n final sweep: "<<l<<" live items and "<<f<<" from the free list"<<endl;
+        }
+        void free(ActivationRecord* ar) {
+            if (ar == nullptr)
+                return;
+            delete ar;
         }
         void free(GCItem* item) {
             if (item == nullptr)
@@ -72,7 +85,18 @@ class GCAllocator {
                 } break;
             };
             item->type = NILPTR;
-            free_list.push_back(item);
+            item->next = item_free_list;
+            item_free_list = item;
+            live_count--;
+        }
+        ActivationRecord* alloc(int numLocals, int scopeLevel, int returnAddr, ActivationRecord* calling, ActivationRecord* defining) {
+            ActivationRecord* ar = nullptr;
+            ar = new ActivationRecord(numLocals, scopeLevel, returnAddr, calling, defining);
+            ar->marked = false;
+            ar->next = live_items;
+            live_items = ar;
+            live_count++;
+            return ar;
         }
         GCItem* alloc(string s) {
             GCItem* x = next();
@@ -118,11 +142,15 @@ class GCAllocator {
         GCObject* getLiveList() {
             return live_items;
         }
-        void setLiveItems(GCObject* objects) {
+        void setLiveItems(GCObject* objects, int len) {
             live_items = objects;
+            live_count = len;
         }
         int getHeapSize() {
             return live_count;
+        }
+        bool ready() {
+            return live_items != nullptr && item_free_list == nullptr;
         }
 };
 

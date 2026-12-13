@@ -1,17 +1,17 @@
 #include "gc.hpp"
+#include "../vm/alloc.hpp"
 
 GarbageCollector::GarbageCollector() {
     GC_LIMIT = 128 * sizeof(ActivationRecord);
 }
 
 bool GarbageCollector::ready() {
-    return alloc.getHeapSize() > GC_LIMIT;
+    return alloc.ready() && ((alloc.getHeapSize()*sizeof(ActivationRecord)) > GC_LIMIT);
 }
 
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {
     markRoots(callstk, opstk, sp, constPool);
     sweep();
-    GC_LIMIT *= 3;
 }
 void GarbageCollector::markObject(GCObject* cur) {
     if (cur == nullptr || cur == NULL)
@@ -22,11 +22,11 @@ void GarbageCollector::markObject(GCObject* cur) {
             curr->marked = true;
             if (curr->type == LIST && curr->list != nullptr) {
                 for (auto & it : *curr->list) {
-                    markItem(it);
+                    markItem(&it);
                 }
             } else if (curr->type == CLASS && curr->object != nullptr) {
                 for (auto & it : curr->object->fields) {
-                    markItem(it.second);
+                    markItem(&it.second);
                 }
             } else if (curr->type == CLOSURE && curr->closure != nullptr) {
                 markAR(curr->closure->env);
@@ -37,18 +37,20 @@ void GarbageCollector::markObject(GCObject* cur) {
     }
 }
 
-void GarbageCollector::markItem(StackItem& si) {
-    if (si.type == OBJECT && si.objval != nullptr) {
-        markObject(si.objval);
+void GarbageCollector::markItem(StackItem* si) {
+    if (si->type == OBJECT && si->objval != nullptr) {
+        markObject(si->objval);
     }
 }
 
 void GarbageCollector::markAR(ActivationRecord* ar) {
     if (ar != nullptr && !ar->marked) {
         ar->marked = true;
-        for (int i = 0; i < ar->num_locals; i++) {
-            markItem(ar->locals[i]);
+        int N = min(100, ar->num_locals);
+        for (int i = 0; i < N; i++) {
+            markItem(&ar->locals[i]);
         }
+        markAR(ar->control);
         markAR(ar->access);
     }
 }
@@ -67,36 +69,33 @@ void GarbageCollector::sweep() {
             ltn++;
         } else if (it != nullptr) {
             switch (it->kind) {
-                case AR:   freeAR((ActivationRecord*)it); break;
+                case AR:   alloc.free((ActivationRecord*)it); break;
                 case ITEM: alloc.free((GCItem*)it); break;
                 default: 
                     break;
             }
             frd++;
         }
-    }
-    //cout<<"\n(GC Sweep: "<<alloc.getLiveList().size()<<" -> "<<nextGen.size()<<")"<<endl;
-    alloc.setLiveItems(nextGen);
+    } 
+    //cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<endl;
+    alloc.setLiveItems(nextGen, ltn);
+    GC_LIMIT = 3*(ltn*sizeof(ActivationRecord));
 }
 
 void GarbageCollector::markOpStack(StackItem ops[], int sp) {
     for (int i = sp; i > 0; i--) {
-        markItem(ops[i]);
+        markItem(&ops[i]);
     }
 }
 
 void GarbageCollector::markConstPool(ConstPool* constPool) {
     for (int i = 0; i < constPool->maxN; i++) {
-       markItem(constPool->data[i]);
+       markItem(&constPool->data[i]);
     }
 }
 
 void GarbageCollector::markRoots(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) { 
     markOpStack(opstk, sp);
-    auto csIt = callstk;
-    while (csIt != nullptr) {
-        markAR(csIt);
-        csIt = csIt->control;
-    }
+    markAR(callstk);
     markConstPool(constPool);
 }

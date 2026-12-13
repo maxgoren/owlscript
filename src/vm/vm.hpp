@@ -1,10 +1,11 @@
 #ifndef vm_hpp
 #define vm_hpp
-#include "regex/subset_match.hpp"
-#include "gc.hpp"
 #include <unordered_map>
 #include <memory>
 #include <fstream>
+#include "instruction.hpp"
+#include "regex/subset_match.hpp"
+#include "gc.hpp"
 using namespace std;
 
 static const int BLOCK_CPIDX = -420;
@@ -15,27 +16,27 @@ class VM {
         static const int GLOBAL_SCOPE = -1;
         static const int LOCAL_SCOPE = 0;
         friend class GarbageCollector;
-        bool running = false;
-        bool warm = false;
+        bool running;
+        bool warm;
         int verbLev;
-        Instruction haltSentinel;
+        StackItem nilSent;
+        Instruction haltSent;
         vector<Instruction> codePage;
         int ip;
         int sp;
-        StackItem nilSent;
+        unordered_map<long, unique_ptr<fstream>> filehandles;
+        unsigned long next_file_handle;
         ConstPool constPool;
         GarbageCollector collector;
         ActivationRecord* callstk;
         ActivationRecord* globals;
         StackItem opstk[MAX_OP_STACK];
+        StackItem& top(int depth = 0);
+        StackItem pop();
+        void push(const StackItem& item);
+        ActivationRecord* mostRecentAR(int func_id);
         ActivationRecord* walkChain(int d);
         StackItem& getUpValue(int d, int i);
-        StackItem& top(int depth = 0);
-        void push(const StackItem& item);
-        unordered_map<long, unique_ptr<fstream>> filehandles;
-        unsigned long next_file_handle = 1;
-        StackItem pop();
-        ActivationRecord* mostRecentAR(int func_id);
         void closeOver(Instruction& inst);
         void openBlock(Instruction& inst);
         void closeBlock();
@@ -64,19 +65,19 @@ class VM {
         void pushList();
         void popList();
         void listLength();
+        void listEmpty();
         void makeRange();
-        void makeSet(Instruction& inst); 
         void duplicateTop();
         void increment(Instruction& inst);
         void decrement(Instruction& inst);
         void floorvalue();
         void sqrtvalue();
-        void haltvm();
-        void printTopOfStack();
         void unaryOperation(Instruction& inst);
         void binaryOperation(Instruction& inst);
         void relationOperation(Instruction& inst);
         void arithmeticOperation(Instruction& inst);
+        void haltvm();
+        void printTopOfStack();
         void execute(Instruction& inst);
         Instruction& fetch();
         void printInstruction(Instruction& inst);

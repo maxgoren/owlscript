@@ -1,5 +1,8 @@
+#include <cmath>
 #include "vm.hpp"
 #include "../compile/scopingst.hpp"
+#include "../vm/alloc.hpp"
+
 void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
@@ -20,12 +23,14 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
 VM::VM() {
     ip = 0;
     sp = 0;
-    haltSentinel = Instruction(halt);
-    globals = new ActivationRecord(255, GLOBAL_SCOPE,0, nullptr, nullptr);
-    alloc.registerObject(globals);
+    next_file_handle = 1;
+    haltSent = Instruction(halt);
+    globals = alloc.alloc(255, GLOBAL_SCOPE,0, nullptr, nullptr);
     callstk = globals;
     warm = false;
+    running = false;
 }
+
 VM::~VM() {
 
 }
@@ -33,7 +38,6 @@ VM::~VM() {
 ConstPool* VM::getConstPool() {
     return &constPool;
 }
-
 
 void VM::run(const vector<Instruction>& cp, int verbosity) {
     init(cp, verbosity);
@@ -73,6 +77,7 @@ ActivationRecord* VM::walkChain(int d) {
     }
     return x;
 }
+
 StackItem& VM::top(int depth) {
     return opstk[sp-depth];
 }
@@ -90,10 +95,12 @@ long VM::registerFile(unique_ptr<fstream> file) {
     filehandles[id] = move(file);
     return id;
 }
+
 fstream* VM::getFile(long id) {
     auto it = filehandles.find(id);
     return it != filehandles.end() ? it->second.get():nullptr;
 }
+
 void VM::closeFile(long id) {
     filehandles.erase(id);
 }
@@ -108,6 +115,7 @@ ActivationRecord* VM::mostRecentAR(int func_id) {
     }
     return x == nullptr ? callstk:x;
 }
+
 void VM::closeOver(Instruction& inst) {
     int func_id = inst.operand[0].asInt();
     auto funcobj = constPool.get(func_id);
@@ -115,8 +123,6 @@ void VM::closeOver(Instruction& inst) {
         auto func = funcobj.asObject()->asClosure()->func;
         auto env = mostRecentAR(func_id);
         Closure* cl = new Closure(func, env);
-        //func_id = constPool.insert((alloc.alloc(cl)));
-        //push(constPool.get(func_id));
         push(alloc.alloc(cl));
     } else {
         error("Fatal error: Invalid environment.", false);
@@ -125,8 +131,7 @@ void VM::closeOver(Instruction& inst) {
 }
 
 void VM::openBlock(Instruction& inst) {
-    callstk = new ActivationRecord(25, BLOCK_CPIDX, ip, callstk, callstk);
-    alloc.registerObject(callstk);
+    callstk = alloc.alloc(25, BLOCK_CPIDX, ip, callstk, callstk);
 }
 
 void VM::closeBlock() {
@@ -160,8 +165,7 @@ void VM::callProcedure(Instruction& inst) {
     if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
         Closure* close = pop().asObject()->asClosure(); 
         if (close != nullptr) {
-            callstk = new ActivationRecord(numArgs+15, cpIdx, ip, callstk, close->env);
-            alloc.registerObject(callstk);
+            callstk = alloc.alloc(numArgs+15, cpIdx, ip, callstk, close->env);
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
             }
@@ -203,8 +207,7 @@ void VM::invokeMethod(Instruction& inst) {
         push(item);
         if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
             Closure* close = pop().asObject()->closure;
-            callstk = new ActivationRecord(10, inst.operand[0].asInt(), ip, callstk, close->env);
-            alloc.registerObject(callstk);
+            callstk = alloc.alloc(10, inst.operand[0].asInt(), ip, callstk, close->env);
             callstk->locals[0] = as_this;
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
@@ -225,7 +228,7 @@ void VM::invokeMethod(Instruction& inst) {
         } else if (fieldPart == "pop") {
             popList();
         } else if (fieldPart == "empty") {
-            listLength();
+            listEmpty();
         }
     } else {
         error("Expected Object, but didnt get one.", true);
@@ -237,10 +240,8 @@ void VM::instantiate(Instruction& inst) {
     ClassObject* clone = new ClassObject(master->name, master->scope);
     clone->instantiated = true;
     for (auto m : master->fields) {
-            clone->fields[m.first] = StackItem();
+        clone->fields[m.first] = StackItem();
     }
-    //int idx = constPool.insert(alloc.alloc(clone));
-    //push(constPool.get(idx));
     push(alloc.alloc(clone));
 }
 
@@ -288,20 +289,7 @@ void VM::storeUpval(Instruction& inst) {
 }
 
 void VM::makeList(Instruction& inst) {
-    //int idx = constPool.insert(alloc.alloc(new deque<StackItem>()));
-    //push(constPool.get(idx));
     push(alloc.alloc(new deque<StackItem>()));
-}
-
-void VM::makeSet(Instruction& inst) {
-    if (top().type == LIST) {
-        StackItem si(new unordered_map<string,StackItem>());
-        for (auto t : *top().asObject()->list) {
-            
-        }
-    } else {
-        makeList(inst);
-    }
 }
 
 void VM::loadIndexed(Instruction& inst) {
@@ -331,6 +319,7 @@ void VM::loadIndexed(Instruction& inst) {
         }
     }
 }
+
 void VM::storeIndexed(Instruction& inst) {
     if (top(1).type == OBJECT && top(1).asObject()->type == LIST) {
         top(1).asObject()->asList()->at(top(0).asDouble()) = top(2); 
@@ -414,12 +403,20 @@ void VM::popList() {
         push(t);
     }
 }
+void VM::listEmpty() {
+    if (top().type == OBJECT && top().asObject()->type == LIST)
+                top() = ((bool)top().asObject()->asList()->empty());
+    if (top().type == OBJECT && top().asObject()->type == STRING)
+        top() = ((bool)top().asObject()->strval->empty());
+}
+
 void VM::listLength() {
     if (top().type == OBJECT && top().asObject()->type == LIST)
         top() = ((double)top().asObject()->asList()->size());
     if (top().type == OBJECT && top().asObject()->type == STRING)
         top() = ((double)top().asObject()->strval->size());
 }
+
 void VM::makeRange() {
     double hi = pop().asDouble();
     double lo = pop().asDouble();
@@ -565,57 +562,56 @@ void VM::execute(Instruction& inst) {
     switch (inst.op) {
         case list_append: { appendList(); } break;
         case list_push:   { pushList(); } break;
-        case list_pop: { popList(); } break;
-        case list_len: { listLength(); } break;
-        case invoke_method:   { invokeMethod(inst); } break;
-        case tcall:    { tailCall(inst); } break;
-        case call:     { callProcedure(inst); } break;
+        case list_pop:  { popList(); } break;
+        case list_len:  { listLength(); } break;
+        case tcall:     { tailCall(inst); } break;
+        case call:      { callProcedure(inst); } break;
         case retval:
-        case retfun:   { retProcedure(); } break;
-        case entblk:   { openBlock(inst); } break;
-        case retblk:   { closeBlock(); } break;
-        case jump:     { uncondBranch(inst); } break;
-        case brf:      { branchOnFalse(inst); } break;
-        case binop:    { binaryOperation(inst); } break;
-        case unop:     { unaryOperation(inst); } break;
-        case print:    { printTopOfStack(); } break;
-        case newline:  { cout<<endl; } break;
-        case halt:     { haltvm(); } break;
-        case stglobal: { storeGlobal(inst); } break;
-        case stupval:  { storeUpval(inst); } break;
-        case stlocal:  { storeLocal(inst); } break;
-        case stidx:    { storeIndexed(inst); } break;
-        case stfield:  { storeField(inst); } break;
-        case ldconst:  { loadConst(inst); } break;
-        case ldglobal: { loadGlobal(inst); } break;
-        case ldupval:  { loadUpval(inst); } break;
-        case ldlocal:  { loadLocal(inst); } break;
-        case ldfield:  { loadField(inst); } break;
-        case ldidx:    { loadIndexed(inst); } break;
+        case retfun:    { retProcedure(); } break;
+        case entblk:    { openBlock(inst); } break;
+        case retblk:    { closeBlock(); } break;
+        case jump:      { uncondBranch(inst); } break;
+        case brf:       { branchOnFalse(inst); } break;
+        case binop:     { binaryOperation(inst); } break;
+        case unop:      { unaryOperation(inst); } break;
+        case print:     { printTopOfStack(); } break;
+        case newline:   { cout<<endl; } break;
+        case halt:      { haltvm(); } break;
+        case stglobal:  { storeGlobal(inst); } break;
+        case stupval:   { storeUpval(inst); } break;
+        case stlocal:   { storeLocal(inst); } break;
+        case stidx:     { storeIndexed(inst); } break;
+        case stfield:   { storeField(inst); } break;
+        case ldconst:   { loadConst(inst); } break;
+        case ldglobal:  { loadGlobal(inst); } break;
+        case ldupval:   { loadUpval(inst); } break;
+        case ldlocal:   { loadLocal(inst); } break;
+        case ldfield:   { loadField(inst); } break;
+        case ldidx:     { loadIndexed(inst); } break;
         case ldaddr:    { loadAddress(inst); } break;
         case mkclosure: { closeOver(inst); } break;
         case mkstruct:  { instantiate(inst); } break;
         case mklist:    { makeList(inst); } break;
-        case mkset:     { makeSet(inst); } break;
         case mkrange:   { makeRange(); } break;
         case ldrand:    { randNumber(inst); } break;
+        case dup:       { duplicateTop(); } break;
         case popstack:  { pop(); } break; 
         case inclocal:
         case incglobal:
-        case incr:     { increment(inst); } break;
+        case incr:      { increment(inst); } break;
         case declocal:
         case decglobal:
-        case decr:     { decrement(inst); } break;
-        case dup:      { duplicateTop(); } break;
-        case floorval: { floorvalue(); } break;
-        case sqrtval:  { sqrtvalue(); } break;
+        case decr:      { decrement(inst); } break;
+        case floorval:  { floorvalue(); } break;
+        case sqrtval:   { sqrtvalue(); } break;
         case nop: { ip++; } break;
+        case invoke_method:   { invokeMethod(inst); } break;
         default:
             break;
     }
 }
 Instruction& VM::fetch() {
-    return ip < codePage.size() && ip > -1 ? codePage[ip++]:haltSentinel;
+    return ip < codePage.size() && ip > -1 ? codePage[ip++]:haltSent;
 }
 void VM::printInstruction(Instruction& inst) {
     cout<<"Instrctn: "<<ip<<": [0x0"<<inst.op<<"("<<instrStr[inst.op]<<"), "<<inst.operand[0].toString()<<","<<inst.operand[1].toString();

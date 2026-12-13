@@ -29,7 +29,7 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
         if (noisey) {
             cout<<"Initializing Built-in functions."<<endl;
         }
-        sr.initializeBuiltIns(&symTable);
+        sr.initializePrimitives(&symTable);
     }
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;

@@ -1,4 +1,5 @@
 #include "scopingst.hpp"
+#include "../vm/alloc.hpp"
 
 BlockScopeIterator::BlockScopeIterator(SymbolTableEntry* s, int n) {
     cpos = s;

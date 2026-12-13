@@ -1,4 +1,5 @@
 #include "bcgen.hpp"
+#include "../vm/alloc.hpp"
 
 int runtimeDepth(int currDepth, int itemDepth) {
     if (itemDepth == -1)

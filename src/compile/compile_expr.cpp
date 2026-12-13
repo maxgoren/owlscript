@@ -1,5 +1,5 @@
 #include "bcgen.hpp"
-
+#include "../vm/alloc.hpp"
 void ByteCodeGenerator::emitBinaryOperator(astnode* n) {
     if (n->token.getSymbol() == TK_ASSIGN) {
         genCode(n->right, false);

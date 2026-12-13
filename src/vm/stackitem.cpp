@@ -1,4 +1,6 @@
 #include "stackitem.hpp"
+#include <cmath>
+#include <cstring>
 
 StackItem::StackItem(int value) { intval = value; type = INTEGER; }
 StackItem::StackItem(double value) { numval = value; type = NUMBER; }

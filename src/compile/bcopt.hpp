@@ -135,7 +135,6 @@ class ByteCodeOptimizer {
                             currObjDef = nullptr;
                             obj_ip = -1;
                             break;
-                        
                         case defun: {
                             if (currObjDef != nullptr) {
                                 addCallTarget(currObjDef, &blocks[i]);
