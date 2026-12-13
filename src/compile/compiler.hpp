@@ -43,7 +43,7 @@ class Compiler {
             if (tokens.size() > 1) {
                 state = PARSE;
                 astnode* ast = parser.parse(tokens, buff);
-                if (ast) {
+                if (ast != nullptr) {
                     while (isImportStatement(ast)) {
                         if (isIDExpr(ast->left)) {
                             string name = ast->left->token.getString();
@@ -73,6 +73,7 @@ class Compiler {
                 }
             }
             state = ERROR;
+            cout<<"\n[X] Parser Error."<<endl;
             return {halt};
         }
 };

@@ -173,6 +173,8 @@ class FileStringBuffer : public CharBuffer {
             return read(fname);
         }
         string getLine(int lno) {
+            if (lines.size() < 2)
+                return "(fin)";
             return lines[lno];
         }
         int lineNo() {

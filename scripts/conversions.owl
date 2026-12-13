@@ -1,0 +1,8 @@
+let x := ord("C");
+let y := chr(66);
+println x;
+println y;
+println ord(y);
+println chr(x);
+println ord(chr(67));
+println chr(ord(chr(67)));

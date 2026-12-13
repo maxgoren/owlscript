@@ -19,6 +19,7 @@ void GarbageCollector::markObject(GCObject* cur) {
     if (cur->kind == ITEM) {
         GCItem* curr = (GCItem*)cur;
         if (curr != nullptr && curr->marked == false) {
+            curr->marked = true;
             if (curr->type == LIST && curr->list != nullptr) {
                 for (auto & it : *curr->list) {
                     markItem(it);
@@ -34,7 +35,6 @@ void GarbageCollector::markObject(GCObject* cur) {
     } else if (cur->kind == AR) {
         markAR((ActivationRecord*) cur);
     }
-    cur->marked = true;
 }
 
 void GarbageCollector::markItem(StackItem& si) {

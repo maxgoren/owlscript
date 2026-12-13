@@ -97,29 +97,18 @@ astnode* Parser::cleanUpAndAccept() {
     return tmp;
 }
 
-astnode* Parser::syntaxError(int curr_state, Token curr_token) {
-    cout<<"Hmm, no actions on '"<<tokenStr[curr_token.getSymbol()]<<"' from state "<<curr_state<<"?"<<endl;
-    int nument = 2*actTab[curr_state][0]+1;
-    for (int i = 1; i < nument; i+=2) {
-        cout<<actTab[curr_state][i]<<endl;
-    }
-    cout<<"Bailing out."<<endl;
-    while (!semStack.empty()) {
-        auto t = semStack.top();
-        semStack.pop();
-        cleanUpAST(t);
-    }
-    return nullptr;
-}
-
 bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
     stack<int> st_backup;
     stack<astnode*> semantic_backup;
     while (action == PARSE_ERR && !st.empty()) {
         st_backup.push(st.top());
-        semantic_backup.push(semStack.top());
         st.pop();
-        semStack.pop();
+        if (!semStack.empty()) {
+            semantic_backup.push(semStack.top());
+            semStack.pop();
+        } else {
+            break;
+        }
         if (st.empty())
             break;
         curr_state = st.top();
@@ -128,8 +117,7 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
     if (st.empty() && action == PARSE_ERR) {
         while (!st_backup.empty()) {
             semStack.push(semantic_backup.top()); semantic_backup.pop();
-            st.push(st_backup.top());
-            st_backup.pop();
+            st.push(st_backup.top()); st_backup.pop();
         }
         advance();
         curr_token = current();
@@ -145,14 +133,16 @@ astnode* Parser::parse(vector<Token>& tok, CharBuffer* buff) {
     tpos = 0;
     st.push(0);
     bool did_panic = false;
-    for (;;) {
+    bool is_parsing = true;
+    while (!st.empty()) {
         Token curr_token = current();
         int curr_state = st.top();
         int action = getNext(actTab, curr_state, curr_token.getSymbol());
         if (action == PARSE_ERR) {
             cout<<"Syntax error at line "<<curr_token.line()<<":"<<curr_token.column()<<" - "<<curr_token.getString()<<endl;
             cout<<"\t '"<<((FileStringBuffer*)buff)->getLine(curr_token.line())<<"'"<<endl;
-            did_panic = panicRecovery(curr_state, action, curr_token);
+            is_parsing = panicRecovery(curr_state, action, curr_token);
+            did_panic = true;
         } else {
             if (debug_noise) {
                 printCurrent(curr_state, curr_token);

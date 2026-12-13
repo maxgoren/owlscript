@@ -28,7 +28,6 @@ class Parser {
         int getNext(const int *table[], int state, int sym);
         vector<astnode*> removeFromStack(int numSym);
         astnode* cleanUpAndAccept();
-        astnode* syntaxError(int curr_state, Token curr_token);
         bool panicRecovery(int curr_state, int action, Token& curr_token);
     public:
         Parser(bool loud = false) ;

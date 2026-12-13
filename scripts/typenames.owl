@@ -1,5 +1,16 @@
-let xs := [1, "hi", [42 ], 13 ];
+class TMP {
+    let eme;
+    let aha;
+    def meow() {
+        return this.eme+this.aha;
+    }
+};
+let nn := new TMP("hello ", "world");
+{*let xs := [1, "hi", [42 ], 13, nn, nn.meow(), &(let q) -> { q+q; }];
 for (x of xs) {
-    println type_is(x);
+    println typeOf(x);
 }
-println [ xs as type_is ];
+println [ xs as typeOf ]; *}
+println typeOf(nn) + " is " + instanceOf(nn);
+{* println typeOf(xs) + " is  " + instanceOf(xs); *}
+println TMP;

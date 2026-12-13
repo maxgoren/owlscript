@@ -194,7 +194,35 @@ class STBuilder {
             installNative(st, "clock", 0, [](VM& vm, vector<StackItem> args) -> StackItem {
                     return StackItem((double)clock()/CLOCKS_PER_SEC);
             });
-
+            installNative(st, "ord", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                if (args.empty()) {
+                    cout<<"Error: Invalid arguments"<<endl;
+                    return StackItem(-1);                
+                }
+                StackItem item = args[0];
+                if (item.type == OBJECT && item.objval->type == STRING) {
+                    string val = item.toString();
+                    return StackItem((int)val[0]);
+                }
+                return StackItem();
+            });
+            installNative(st, "chr", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                if (args.empty()) {
+                    cout<<"Error: Invalid arguments"<<endl;
+                    return StackItem(-1);                
+                }
+                StackItem item = args[0];
+                if (item.type == NUMBER) {
+                    string val;
+                    val.push_back((char)item.asDouble());
+                    return StackItem(alloc.alloc(val));
+                } else if (item.type == INTEGER) {
+                    string val;
+                    val.push_back((char)item.asInt());
+                    return StackItem(alloc.alloc(val));
+                }
+                return StackItem();
+            });
             installNative(st, "openFile", 2, [](VM& vm, vector<StackItem> args) -> StackItem { 
                 if (args.size() < 2) {
                     cout<<"Error: Invalid arguments"<<endl;
@@ -208,6 +236,10 @@ class STBuilder {
             });
             
             installNative(st, "closeFile", 1, [](VM& vm, vector<StackItem> args) -> StackItem { 
+                if (args.empty()) {
+                    cout<<"Error: Invalid arguments"<<endl;
+                    return StackItem(-1);
+                }
                 auto fid = (int)args[0].numval;
                 vm.closeFile(fid);
                 return StackItem(17); 
@@ -264,6 +296,16 @@ class STBuilder {
                     return StackItem(alloc.alloc(gcTypeAsStr[args[0].asObject()->type]));
                 }
                 return StackItem(alloc.alloc(typeAsStr[args[0].type]));
+            });
+            installNative(st, "instanceOf", 1, [](VM& vm, vector<StackItem> args) -> StackItem {
+                if (args.empty()) {
+                    return StackItem();
+                }
+                if (args[0].type == OBJECT && args[0].asObject()->type == CLASS) {
+                    return StackItem(alloc.alloc(args[0].asObject()->asClass()->name));
+                }
+                cout<<"Error: Expected a class."<<endl;
+                return StackItem(-1);
             });
         }
     public:

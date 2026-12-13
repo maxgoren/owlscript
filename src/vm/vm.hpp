@@ -83,7 +83,7 @@ class VM {
         void printOperandStack() ;
         void printCallStack();
         void stackTrace();
-        void error(string errstr);
+        void error(string errstr, bool canContinue);
         void init(const vector<Instruction>& cp, int verbosity);
     public:
         VM();

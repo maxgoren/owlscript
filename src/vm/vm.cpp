@@ -52,8 +52,7 @@ void VM::run(const vector<Instruction>& cp, int verbosity) {
     init(cp, verbosity);
     while (running) {
         if (sp >= MAX_OP_STACK) {
-            error("Error: Out of stack space, yo.");
-            running = false;
+            error("Error: Out of stack space, yo.", false);
             break;
         }
         Instruction inst = fetch();
@@ -132,7 +131,7 @@ void VM::closeOver(Instruction& inst) {
         func_id = constPool.insert((alloc.alloc(cl)));
         push(constPool.get(func_id));
     } else {
-        error("Fatal error: Invalid environment.");
+        error("Fatal error: Invalid environment.", false);
         running = false;
     }
 }
@@ -163,7 +162,7 @@ void VM::tailCall(Instruction& inst) {
             return;
         }
     }
-    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")");
+    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")", false);
     running = false;
 }
 
@@ -195,7 +194,7 @@ void VM::callProcedure(Instruction& inst) {
             return;
         }
     }
-    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")");
+    error("Fatal error: attempted function application without a function. (" + to_string(cpIdx) + ")", false);
     running = false;
 }
 
@@ -225,10 +224,10 @@ void VM::invokeMethod(Instruction& inst) {
             pop();
             ip = close->func.start_ip;
         } else {
-            error("Could'nt find a method named "+fieldPart);
+            error("Could'nt find a method named "+fieldPart, true);
         }   
     } else {
-        error("Expected Object, but didnt get one.");
+        error("Expected Object, but didnt get one.", true);
     }
 }
 
@@ -305,9 +304,15 @@ void VM::makeSet(Instruction& inst) {
 void VM::loadIndexed(Instruction& inst) {
     if (top(1).type == OBJECT && top(0).type == NUMBER) {
         switch (top(1).asObject()->type) {
-            case LIST:
-                top(1) = (top(1).asObject()->asList()->at(top(0).asDouble())); pop(); 
+            case LIST: {
+                int idx = (int)pop().asDouble();
+                if (idx > top(0).asObject()->asList()->size()) {
+                    error("Index out of range: " + to_string(idx), false);
+                    return;   
+                }
+                top() = (top().asObject()->asList()->at(idx)); 
                 return;
+            } break;
             case STRING: 
                 char c = top(1).asObject()->strval->at(top(0).asDouble());
                 string str;
@@ -416,7 +421,7 @@ void VM::makeRange() {
     double hi = pop().asDouble();
     double lo = pop().asDouble();
     if (top(0).type != OBJECT && (top(0).asObject()->type != LIST)) {
-        error("Error: ranges require a list context.");
+        error("Error: ranges require a list context.", false);
         return;
     }
     if (lo < hi) {
@@ -636,7 +641,6 @@ void VM::printCallStack() {
 }
 
 void VM::stackTrace() {
-    running = false;
     for (auto x = callstk; x; x = x->control) {
         auto t = constPool.get(x->cp_index);
         if (x->control) cout<<"["<<t.toString()<<"] ";
@@ -646,7 +650,8 @@ void VM::stackTrace() {
     }
 }
 
-void VM::error(string errstr) {
+void VM::error(string errstr, bool canContinue) {
+    running = canContinue;
     cout<<errstr<<endl;
     stackTrace();
 }

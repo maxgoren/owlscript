@@ -14,13 +14,6 @@ void printVersion() {
     printf("Owlscript v%d.%d%c, (c) 2026 MaxGCoding.com\n", MAJOR_VER, MINOR_VER, RELEASE_VER);
 }
 
-/*void initStdLib(Compiler& compiler, VM& vm) {
-    FileStringBuffer fb;
-    fb.readFile("/usr/local/bin/vm/stdlib.owl");
-    auto code = compiler.compile(&fb, false);
-    vm.run(code, 0);
-}*/
-
 void compileAndRun(CharBuffer* buff, int verbosity, bool doOpt) {
     VM vm;
     Compiler compiler(verbosity, vm.getConstPool());
@@ -52,6 +45,7 @@ void repl(int vb, bool doOpt) {
     while (getline(cin, input)) {
         if (input == ".exit" || input == ".quit" || input == "^D") {
             break;
+        } else if (input.empty()) {
         } else {
             sb.init(input);
             vector<Instruction> code = compiler.compile(&sb, false, doOpt);
