@@ -14,13 +14,10 @@
 {"for",TK_FOR}
 {"nil",TK_NIL}
 {"else",TK_ELSE}
-{"push",TK_PUSH}
-{"size",TK_SIZE}
 {"true",TK_TRUE}
 {"this", TK_THIS}
 {"first",TK_FIRST}
 {"rest",TK_REST}
-{"empty",TK_EMPTY}
 {"from",TK_FROM}
 {"sqrt",TK_SQRT}
 {"floor",TK_FLOOR}
@@ -28,11 +25,8 @@
 {"false",TK_FALSE}
 {"class",TK_CLASS}
 {"print",TK_PRINT}
-{"fopen",TK_FOPEN}
-{"fclose",TK_FCLOSE}
 {"public",TK_PUBLIC}
 {"random",TK_RANDOM}
-{"append",TK_APPEND}
 {"return",TK_RETURN}
 {"import",TK_IMPORT}
 {"println",TK_PRINTLN}

@@ -11,8 +11,9 @@ using namespace std;
 class GCAllocator {
     private:
         friend class GarbageCollector;
-        unordered_set<GCObject*> live_items;
+        GCObject* live_items;
         deque<GCItem*> free_list;
+        int live_count;
         GCItem* next() {
             GCItem* x = nullptr;
             if (free_list.empty()) {
@@ -23,7 +24,9 @@ class GCAllocator {
             }
             x->marked = false;
             x->kind = ITEM;
-            live_items.insert(x);
+            x->next = live_items;
+            live_items = x;
+            live_count++;
             //cout<<"Allocating: "<<x<<endl;
             return x;
         }
@@ -32,11 +35,10 @@ class GCAllocator {
 
         }
         ~GCAllocator() {
-            for (auto* m : live_items) {
-                if (m != nullptr) {
-                    delete m;
-                    m = nullptr;
-                }
+            while (live_items != nullptr) {
+                auto m = live_items;
+                live_items = live_items->next;
+                delete m;
             }
         }
         void free(GCItem* item) {
@@ -109,10 +111,18 @@ class GCAllocator {
             return x;
         }
         void registerObject(GCObject* obj) {
-            live_items.insert(obj);
+            obj->next = live_items;
+            live_items = obj;
+            live_count++;
         }
-        unordered_set<GCObject*>& getLiveList() {
+        GCObject* getLiveList() {
             return live_items;
+        }
+        void setLiveItems(GCObject* objects) {
+            live_items = objects;
+        }
+        int getHeapSize() {
+            return live_count;
         }
 };
 

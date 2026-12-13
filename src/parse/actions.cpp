@@ -399,7 +399,7 @@ astnode* mkListOp(vector<astnode*>& reducing) {
     astnode* nn = reducing[0];
     nn->kind = EXPRNODE;
     nn->expr = LIST_EXPR;
-    if (nn->token.getSymbol() == TK_APPEND || nn->token.getSymbol() == TK_PUSH) {
+    if (nn->token.getString() == "append" || nn->token.getString() == "push") {
         nn->left = reducing[2];
         delete reducing[3];
     } else {

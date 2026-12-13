@@ -9,9 +9,11 @@ enum CollectType {
 struct GCObject {
     bool marked;
     CollectType kind;
+    GCObject* next;
     GCObject(CollectType t = ITEM) {
         kind = t;
         marked = false;
+        next = nullptr;
     }
     virtual ~GCObject() { }
 };

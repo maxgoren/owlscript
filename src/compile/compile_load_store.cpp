@@ -73,26 +73,22 @@ void ByteCodeGenerator::emitListMethod(astnode* n) {
         return;
     int listname = symTable.getConstPool()->insert(alloc.alloc(listname_node->token.getString()));
     emit(Instruction(ldfield, listname));
-    switch (operation->token.getSymbol()) {
-        case TK_APPEND: {
+    if (operation->token.getString() == "append") {
             genExpression(operation->left, false);
             emit(Instruction(list_append));
-        } break;
-        case TK_PUSH: {
+    } else if (operation->token.getString() == "push") {
             genExpression(operation->left, false);
             emit(Instruction(list_push));
-        } break;
-        case TK_POP: {
+    } else if (operation->token.getString() == "pop") {
+
             emit(Instruction(list_pop));
-        } break;
-        case TK_SIZE: {
+    } else if (operation->token.getString() == "size") {
+
             emit(Instruction(list_len));  
-        } break;
-        case TK_EMPTY: {
+    } else if (operation->token.getString() == "empty") {
             emit(Instruction(list_len));  
             emit(Instruction(ldconst, symTable.getConstPool()->insert(0.0)));
             emit(Instruction(binop, VM_EQU));
-        } break;
     }
 }
 

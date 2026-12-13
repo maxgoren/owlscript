@@ -25,11 +25,6 @@ ConstPool::ConstPool() {
 }
 
 ConstPool::~ConstPool() {
-    for (int i = 0; i < maxN; i++) {
-        if (data[i].type == OBJECT) {
-            alloc.free(data[i].asObject());
-        }
-    }
     delete [] data;
 }
 
@@ -64,7 +59,7 @@ int ConstPool::insert(StackItem item) {
     if (item.type == OBJECT && item.asObject()->type == STRING) {
         strval = item.toString();
         if (stringPool.find(strval) != stringPool.end()) {
-            alloc.free(item.asObject());
+            //alloc.free(item.asObject());
             return stringPool.at(strval);
         }
     } else if (item.type == OBJECT && item.asObject()->type == BUILTIN) {

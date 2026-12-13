@@ -386,14 +386,18 @@ class ByteCodeOptimizer {
         }
         bool isTailCall(vector<Instruction>& code, int cpos, int addr) {
             int i = cpos;
+            bool hasClosure = false;
             vector<VMInstruction> seen;
             while (--i >= 0) {
+                if (code[i].op == mkclosure && seen.empty()) {
+                    hasClosure = true; continue;
+                }
                 if (code[i].op == retfun || code[i].op == retval) {
                     seen.push_back(code[i].op);
                 } else if (code[i].op == defun && i != addr) {
                      if (!seen.empty()) { seen.pop_back(); } else { return false; }
                 } else if (code[i].op == defun && i == addr) {
-                    return (seen.empty() || seen.back() == retval);
+                    return !hasClosure && (seen.empty() || seen.back() == retval);
                 }
             }
             return false;

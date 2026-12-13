@@ -123,31 +123,25 @@ void ByteCodeGenerator::emitListOperation(astnode* listExpr) {
     auto operation = listExpr->right;
     if (operation == nullptr)
         return;
-    switch (operation->token.getSymbol()) {
-        case TK_APPEND: {
+    if (operation->token.getString() == "append") {
             genExpression(listname, false);
             genExpression(operation->left, false);
             emit(Instruction(list_append));
-        } break;
-        case TK_PUSH: {
+    } else if (operation->token.getString() == "push") {
             genExpression(listname, false);
             genExpression(operation->left, false);
             emit(Instruction(list_push));
-        } break;
-        case TK_POP: {
+    } else if (operation->token.getString() == "pop") {
             genExpression(listname, false);
             emit(Instruction(list_pop));
-        } break;
-        case TK_SIZE: {
+    } else if (operation->token.getString() == "size") {
             genExpression(listname, false);
             emit(Instruction(list_len));  
-        } break;
-        case TK_EMPTY: {
+    } else if (operation->token.getString() == "empty") {
             genExpression(listname, false);
             emit(Instruction(list_len));  
             emit(Instruction(ldconst, symTable.getConstPool()->insert(0.0)));
             emit(Instruction(binop, VM_EQU));
-        } break;
     }
 }
 

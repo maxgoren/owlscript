@@ -5,7 +5,7 @@ GarbageCollector::GarbageCollector() {
 }
 
 bool GarbageCollector::ready() {
-    return (alloc.getLiveList().size() * sizeof(ActivationRecord)) > GC_LIMIT;
+    return alloc.getHeapSize() > GC_LIMIT;
 }
 
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {
@@ -54,12 +54,17 @@ void GarbageCollector::markAR(ActivationRecord* ar) {
 }
 
 void GarbageCollector::sweep() {
-    unordered_set<GCObject*> nextGen;
-    int far = 0, fri = 0, ltn = 0;
-    for (auto & it : alloc.getLiveList()) {
+    GCObject* nextGen = nullptr;
+    int frd = 0, ltn = 0;
+    GCObject* thisGen = alloc.getLiveList();
+    while (thisGen != nullptr) {
+        GCObject* it = thisGen;
+        thisGen = thisGen->next;
         if (it != nullptr && it->marked) {
             it->marked = false;
-            nextGen.insert(it);
+            it->next = nextGen;
+            nextGen = it;
+            ltn++;
         } else if (it != nullptr) {
             switch (it->kind) {
                 case AR:   freeAR((ActivationRecord*)it); break;
@@ -67,10 +72,11 @@ void GarbageCollector::sweep() {
                 default: 
                     break;
             }
+            frd++;
         }
     }
     //cout<<"\n(GC Sweep: "<<alloc.getLiveList().size()<<" -> "<<nextGen.size()<<")"<<endl;
-    alloc.getLiveList().swap(nextGen);
+    alloc.setLiveItems(nextGen);
 }
 
 void GarbageCollector::markOpStack(StackItem ops[], int sp) {

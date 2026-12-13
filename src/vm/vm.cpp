@@ -21,26 +21,13 @@ VM::VM() {
     ip = 0;
     sp = 0;
     haltSentinel = Instruction(halt);
-    globals =  new ActivationRecord(255, GLOBAL_SCOPE,0, nullptr, nullptr);
+    globals = new ActivationRecord(255, GLOBAL_SCOPE,0, nullptr, nullptr);
+    alloc.registerObject(globals);
     callstk = globals;
     warm = false;
 }
 VM::~VM() {
-    for (int i = sp; i > -1; i--) {
-        if (opstk[i].type == OBJECT) {
-            alloc.free(opstk[i].objval);
-        }
-    }
-    auto x = callstk;
-    while (x != nullptr) {
-        auto tmp = x;
-        for (int i = 0; i < 255; i++) {
-            if (opstk[i].type == OBJECT)
-                alloc.free(opstk[i].objval);
-        }
-        x = x->control;
-    }
-    delete globals;
+
 }
 
 ConstPool* VM::getConstPool() {
@@ -128,8 +115,9 @@ void VM::closeOver(Instruction& inst) {
         auto func = funcobj.asObject()->asClosure()->func;
         auto env = mostRecentAR(func_id);
         Closure* cl = new Closure(func, env);
-        func_id = constPool.insert((alloc.alloc(cl)));
-        push(constPool.get(func_id));
+        //func_id = constPool.insert((alloc.alloc(cl)));
+        //push(constPool.get(func_id));
+        push(alloc.alloc(cl));
     } else {
         error("Fatal error: Invalid environment.", false);
         running = false;
@@ -226,6 +214,19 @@ void VM::invokeMethod(Instruction& inst) {
         } else {
             error("Could'nt find a method named "+fieldPart, true);
         }   
+    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == LIST) {
+        string fieldPart = *(constPool.get(idx).asObject()->strval);
+        if (fieldPart == "push") {
+            pushList();
+        } else if (fieldPart == "append") {
+            appendList();
+        } else if (fieldPart == "size") {
+            listLength();
+        } else if (fieldPart == "pop") {
+            popList();
+        } else if (fieldPart == "empty") {
+            listLength();
+        }
     } else {
         error("Expected Object, but didnt get one.", true);
     }
@@ -238,8 +239,9 @@ void VM::instantiate(Instruction& inst) {
     for (auto m : master->fields) {
             clone->fields[m.first] = StackItem();
     }
-    int idx = constPool.insert(alloc.alloc(clone));
-    push(constPool.get(idx));
+    //int idx = constPool.insert(alloc.alloc(clone));
+    //push(constPool.get(idx));
+    push(alloc.alloc(clone));
 }
 
 void VM::storeGlobal(Instruction& inst) {
@@ -286,8 +288,9 @@ void VM::storeUpval(Instruction& inst) {
 }
 
 void VM::makeList(Instruction& inst) {
-    int idx = constPool.insert(alloc.alloc(new deque<StackItem>()));
-    push(constPool.get(idx));
+    //int idx = constPool.insert(alloc.alloc(new deque<StackItem>()));
+    //push(constPool.get(idx));
+    push(alloc.alloc(new deque<StackItem>()));
 }
 
 void VM::makeSet(Instruction& inst) {
