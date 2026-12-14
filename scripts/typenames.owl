@@ -6,11 +6,13 @@ class TMP {
     }
 };
 let nn := new TMP("hello ", "world");
-{*let xs := [1, "hi", [42 ], 13, nn, nn.meow(), &(let q) -> { q+q; }];
+let xs := [1, "hi", [42 ], 13, nn, nn.meow(), &(let q) -> { q+q; }];
 for (x of xs) {
     println typeOf(x);
 }
-println [ xs as typeOf ]; *}
+println [ xs as typeOf ];
 println typeOf(nn) + " is " + instanceOf(nn);
-{* println typeOf(xs) + " is  " + instanceOf(xs); *}
-println TMP;
+println typeOf(xs) + " is  " + instanceOf(xs);
+println args[1];
+println nn;
+println args;

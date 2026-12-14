@@ -3,16 +3,16 @@
 #include "stackitem.hpp"
 #include "gcobject.hpp"
 
-static const int MAX_LOCAL = 255;
+static const int MAX_LOCAL = 64;
 
 struct ActivationRecord : GCObject {
     int cp_index;
     int ret_addr;
     int num_locals;
-    StackItem locals[255];
+    StackItem locals[MAX_LOCAL];
     ActivationRecord* control;
     ActivationRecord* access;
-    ActivationRecord(int nl = 10, int idx = -1, int ra = 0, ActivationRecord* calling = nullptr, ActivationRecord* defining = nullptr) {
+    ActivationRecord(int nl = MAX_LOCAL, int idx = -1, int ra = 0, ActivationRecord* calling = nullptr, ActivationRecord* defining = nullptr) {
         cp_index = idx;
         ret_addr = ra;
         control = calling;

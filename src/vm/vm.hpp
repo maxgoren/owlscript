@@ -9,7 +9,6 @@
 using namespace std;
 
 static const int BLOCK_CPIDX = -420;
-static const int MAX_OP_STACK = 1337;
 
 class VM {
     private:
@@ -30,7 +29,9 @@ class VM {
         GarbageCollector collector;
         ActivationRecord* callstk;
         ActivationRecord* globals;
-        StackItem opstk[MAX_OP_STACK];
+        StackItem *opstk;
+        int MAX_OP_STACK;
+        void grow();
         StackItem& top(int depth = 0);
         StackItem pop();
         void push(const StackItem& item);

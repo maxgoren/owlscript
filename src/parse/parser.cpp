@@ -2,19 +2,19 @@
 using namespace std;
 
 Token& Parser::current() {
-    if (tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
+    if (tpos < tokens.size() && tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
         advance();
     }
     return tokens[tpos];
 }
 void Parser::advance() {
-    if (tpos < tokens.size()) {
-        if (tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
-            while (tpos < tokens.size() && tokens[tpos].getSymbol() != TK_CLOSE_COMMENT)
-                tpos++;
-        }
-        tpos++;
+    if (tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
+        while (tpos < tokens.size() && tokens[tpos].getSymbol() != TK_CLOSE_COMMENT)
+            tpos++;
     }
+    if (tpos < tokens.size())
+        tpos++;
+    
 }
 
 int Parser::getNext(const int *table[], int state, int sym) {
@@ -116,7 +116,9 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
     }
     if (st.empty() && action == PARSE_ERR) {
         while (!st_backup.empty()) {
-            semStack.push(semantic_backup.top()); semantic_backup.pop();
+            if (!semantic_backup.empty()) {
+                semStack.push(semantic_backup.top()); semantic_backup.pop();
+            }
             st.push(st_backup.top()); st_backup.pop();
         }
         advance();

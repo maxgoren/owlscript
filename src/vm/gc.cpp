@@ -1,8 +1,8 @@
 #include "gc.hpp"
 #include "../vm/alloc.hpp"
-
+unsigned const int GC_MIN_BYTES = 31337 * sizeof(ActivationRecord);
 GarbageCollector::GarbageCollector() {
-    GC_LIMIT = 128 * sizeof(ActivationRecord);
+    GC_LIMIT = GC_MIN_BYTES;
 }
 
 bool GarbageCollector::ready() {
@@ -79,7 +79,7 @@ void GarbageCollector::sweep() {
     } 
     //cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<endl;
     alloc.setLiveItems(nextGen, ltn);
-    GC_LIMIT = 3*(ltn*sizeof(ActivationRecord));
+    GC_LIMIT = (2*(ltn*sizeof(ActivationRecord))) + GC_MIN_BYTES;
 }
 
 void GarbageCollector::markOpStack(StackItem ops[], int sp) {

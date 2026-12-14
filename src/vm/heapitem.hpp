@@ -16,16 +16,16 @@ struct StackItem;
 struct ClassObject;
 struct Closure;
 struct Function;
-struct NativeFN;
+struct Primitive;
 
 
 string closureToString(Closure* cl);
-string nativeFuncToString(NativeFN* fn);
+string nativeFuncToString(Primitive* fn);
 string listToString(deque<StackItem>* list);
 string classToString(ClassObject* obj);
 string dictToString(unordered_map<string,StackItem>* dict);
 void freeClosure(Closure* cl);
-void freeBuiltin(NativeFN* fn);
+void freeBuiltin(Primitive* fn);
 void freeClass(ClassObject* obj);
 
 struct GCItem : GCObject {
@@ -36,14 +36,14 @@ struct GCItem : GCObject {
         deque<StackItem>* list;
         ClassObject* object;
         StackItem* reference;
-        NativeFN* nativefn;
+        Primitive* nativefn;
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
     GCItem(Closure* c) : GCObject(ITEM), type(CLOSURE), closure(c) { }
     GCItem(deque<StackItem>* l) : GCObject(ITEM), type(LIST), list(l) { }
     GCItem(ClassObject* o) : GCObject(ITEM), type(CLASS), object(o) { } 
     GCItem(StackItem* r) : GCObject(ITEM), type(REF), reference(r) { }
-    GCItem(NativeFN* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
+    GCItem(Primitive* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
     GCItem() : GCObject(ITEM), type(NILPTR) { }
     ~GCItem() { }
     GCItem(const GCItem& si) {
@@ -89,7 +89,7 @@ struct GCItem : GCObject {
     Closure* asClosure() {
         return closure;
     }
-    NativeFN* asBuiltin() {
+    Primitive* asBuiltin() {
         return nativefn;
     }
     deque<StackItem>* asList() {

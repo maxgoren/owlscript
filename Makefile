@@ -1,24 +1,24 @@
 owlscript:
-	g++ --std=c++17 -c src/lex/lexer.cpp
-	g++ --std=c++17 -c src/parse/actions.cpp
-	g++ --std=c++17 -c src/parse/ast.cpp
-	g++ --std=c++17 -c src/parse/parser.cpp
-	g++ --std=c++17 -c src/vm/alloc.cpp
-	g++ --std=c++17 -c src/compile/bcgen.cpp
-	g++ --std=c++17 -c src/compile/compile_expr.cpp
-	g++ --std=c++17 -c src/compile/compile_stmt.cpp
-	g++ --std=c++17 -c src/compile/compile_load_store.cpp
-	g++ --std=c++17 -c src/compile/scopingst.cpp
-	g++ --std=c++17 -c src/vm/primitives.cpp
-	g++ --std=c++17 -c src/vm/callframe.cpp
-	g++ --std=c++17 -c src/vm/closure.cpp
-	g++ --std=c++17 -c src/vm/constpool.cpp
-	g++ --std=c++17 -c src/vm/gc.cpp
-	g++ --std=c++17 -c src/vm/heapitem.cpp
-	g++ --std=c++17 -c src/vm/stackitem.cpp
-	g++ --std=c++17 -c src/vm/vm.cpp
-	g++ --std=c++17 -c src/vm/regex/regex.cpp
-	g++ --std=c++17 -c src/owlscript.cpp
+	g++ --std=c++17 -c -O2 src/lex/lexer.cpp
+	g++ --std=c++17 -c -O2 src/parse/actions.cpp
+	g++ --std=c++17 -c -O2 src/parse/ast.cpp
+	g++ --std=c++17 -c -O2 src/parse/parser.cpp
+	g++ --std=c++17 -c -O2 src/vm/alloc.cpp
+	g++ --std=c++17 -c -O2 src/compile/bcgen.cpp
+	g++ --std=c++17 -c -O2 src/compile/compile_expr.cpp
+	g++ --std=c++17 -c -O2 src/compile/compile_stmt.cpp
+	g++ --std=c++17 -c -O2 src/compile/compile_load_store.cpp
+	g++ --std=c++17 -c -O2 src/compile/scopingst.cpp
+	g++ --std=c++17 -c -O2 src/vm/primitives.cpp
+	g++ --std=c++17 -c -O2 src/vm/callframe.cpp
+	g++ --std=c++17 -c -O2 src/vm/closure.cpp
+	g++ --std=c++17 -c -O2 src/vm/constpool.cpp
+	g++ --std=c++17 -c -O2 src/vm/gc.cpp
+	g++ --std=c++17 -c -O2 src/vm/heapitem.cpp
+	g++ --std=c++17 -c -O2 src/vm/stackitem.cpp
+	g++ --std=c++17 -c -O2 src/vm/vm.cpp
+	g++ --std=c++17 -c -O2 src/vm/regex/regex.cpp
+	g++ --std=c++17 -c -O2 src/owlscript.cpp
 	g++ *.o -o owlscript
 
 debug:

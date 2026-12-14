@@ -14,26 +14,26 @@ void printVersion() {
     printf("Owlscript v%d.%d%c, (c) 2026 MaxGCoding.com\n", MAJOR_VER, MINOR_VER, RELEASE_VER);
 }
 
-void compileAndRun(CharBuffer* buff, int verbosity, bool doOpt) {
+void compileAndRun(CharBuffer* buff, int verbosity, bool doOpt, vector<string> args) {
     VM vm;
     Compiler compiler(verbosity, vm.getConstPool());
-    vector<Instruction> code = compiler.compile(buff, false, doOpt);
+    vector<Instruction> code = compiler.compile(buff, false, doOpt, args);
     vm.run(code, verbosity);
 }
 
-void runScript(string filename, int verbosity, bool doOpt) {
+void runScript(string filename, int verbosity, bool doOpt, vector<string> args) {
     FileStringBuffer fb;
     fb.readFile(filename);
-    compileAndRun(&fb, verbosity, doOpt);
+    compileAndRun(&fb, verbosity, doOpt, args);
 }
 
 void runCommand(string cmd, int verbosity, bool doOpt) {
     StringBuffer sb;
     sb.init(cmd);
-    compileAndRun(&sb, verbosity, doOpt);
+    compileAndRun(&sb, verbosity, doOpt, vector<string>());
 }
 
-void repl(int vb, bool doOpt) {
+void repl(int vb, bool doOpt, vector<string> args) {
     bool looping = true;
     StringBuffer sb;
     VM vm;
@@ -48,7 +48,7 @@ void repl(int vb, bool doOpt) {
         } else if (input.empty()) {
         } else {
             sb.init(input);
-            vector<Instruction> code = compiler.compile(&sb, false, doOpt);
+            vector<Instruction> code = compiler.compile(&sb, false, doOpt, args);
             vm.run(code, vb);
         }
         cout<<"Owlscript("<<lno++<<")> ";
@@ -73,18 +73,27 @@ bool has_flag(char *argv, char fl) {
 
 int main(int argc, char* argv[]) {
     srand(time(0));
+    vector<string> args;
     switch (argc) {
-        case 1: repl(0, false); break;
-        case 2: repl(verbosityLevel(argv[1]), argv[1][0] == '-' && argv[1][1] == 'o'); break;
+        case 1: repl(0, false, args); break;
+        case 2: repl(verbosityLevel(argv[1]), argv[1][0] == '-' && argv[1][1] == 'o', args); break;
         default:
-            if (argc == 3 && argv[1][0] == '-') {
-                bool doOpt = has_flag(argv[1], 'o');
-                switch (argv[1][1]) {
-                    case 'e': runCommand(argv[2], verbosityLevel(argv[1]), doOpt); break;
-                    case 'f': runScript(argv[2], verbosityLevel(argv[1]), doOpt); break;
-                    default: break;
-                }
+            break;
+    }
+    if (argc >= 3) {
+        for (int i = 0; i < argc; i++) {
+            args.push_back(argv[i]);
+        }
+        if (argv[1][0] == '-') {
+            bool doOpt = has_flag(argv[1], 'o');
+            switch (argv[1][1]) {
+                case 'e': runCommand(argv[2], verbosityLevel(argv[1]), doOpt); break;
+                case 'f': runScript(argv[2], verbosityLevel(argv[1]), doOpt, args); break;
+                default: 
+                    repl(verbosityLevel(argv[1]), argv[1][0] == '-' && argv[1][1] == 'o', args);
+                break;
             }
+        }
     }
     return 0;
 }

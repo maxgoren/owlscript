@@ -7,6 +7,7 @@
 #include "scopingst.hpp"
 #include "../vm/vm.hpp"
 #include "../vm/primitives.hpp"
+#include "../vm/alloc.hpp"
 using namespace std;
 
 static const int GLOBAL_SCOPE = -1;
@@ -185,21 +186,36 @@ class STBuilder {
         }
     public:
         STBuilder() { }
-        void initializePrimitives(ScopingST* st) {
+        void initializePrimitives(ScopingST* st, vector<string> args) {
             installPrimitive(st, "openFile", 2, &openFile);
             installPrimitive(st, "closeFile", 1, &closeFile);
             installPrimitive(st, "slurpFile", 1, &slurpFile);
             installPrimitive(st, "readFileLine", 1, &readFileLine);
             installPrimitive(st, "writeFile", 2, &writeFile);
             installPrimitive(st, "readLine", 1, &readLine);
+            installPrimitive(st, "parseInt", 1, &parseInt);
+            installPrimitive(st, "parseReal", 1, &parseReal);
+            installPrimitive(st, "toString", 1, &toString);
+            installPrimitive(st, "substr", 3, &substr);
+            installPrimitive(st, "hash", 1, &hashValue);
+            installPrimitive(st, "split", 2, &split);
             installPrimitive(st, "typeOf", 1, &typeOf);
             installPrimitive(st, "instanceOf", 1, &instOf);
             installPrimitive(st, "clock", 0, &clock);
             installPrimitive(st, "ord", 1, &ord);
             installPrimitive(st, "chr", 1, &chr);
-            installPrimitive(st, "cos", 1, &mathFuncs);
-            installPrimitive(st, "sin", 1, &mathFuncs);
-            installPrimitive(st, "tan", 1, &mathFuncs);
+            installPrimitive(st, "cos", 1, &mathcos);
+            installPrimitive(st, "sin", 1, &mathsin);
+            installPrimitive(st, "tan", 1, &mathtan);
+            installPrimitive(st, "log", 1, &mathlog);
+            installPrimitive(st, "abs", 1, &mathabs);
+            deque<StackItem>* nargs = new deque<StackItem>();
+            for (string arg : args) {
+                nargs->push_back(alloc.alloc(arg));
+            }
+            int idx = st->getConstPool()->setArgs(StackItem(alloc.alloc(nargs)));
+            st->insert("args", idx);
+            st->makeReady("args");
         }
         void buildSymbolTable(astnode* ast, ScopingST* st) {
             symTable = st;

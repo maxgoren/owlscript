@@ -16,6 +16,9 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
             }
         }
         warm = true;
+        auto addr = constPool.getArgs();
+        globals->locals[addr] = constPool.get(addr);
+        globals->num_locals++;
     }
     running = true;
 }
@@ -25,10 +28,12 @@ VM::VM() {
     sp = 0;
     next_file_handle = 1;
     haltSent = Instruction(halt);
-    globals = alloc.alloc(255, GLOBAL_SCOPE,0, nullptr, nullptr);
+    globals = alloc.alloc(MAX_LOCAL, GLOBAL_SCOPE,0, nullptr, nullptr);
     callstk = globals;
     warm = false;
     running = false;
+    MAX_OP_STACK = 1337;
+    opstk = new StackItem[MAX_OP_STACK];
 }
 
 VM::~VM() {
@@ -42,9 +47,8 @@ ConstPool* VM::getConstPool() {
 void VM::run(const vector<Instruction>& cp, int verbosity) {
     init(cp, verbosity);
     while (running) {
-        if (sp >= MAX_OP_STACK) {
-            error("Error: Out of stack space, yo.", false);
-            break;
+        if (sp+1 == MAX_OP_STACK) {
+            grow();
         }
         Instruction inst = fetch();
         if (verbosity > 1) {
@@ -60,9 +64,6 @@ void VM::run(const vector<Instruction>& cp, int verbosity) {
             printCallStack();
         }
         if (verbosity > 1) cout<<"================"<<endl;
-        if (collector.ready()) {
-            collector.run(callstk, opstk, sp, &constPool);
-        }
     }
     collector.run(callstk, opstk, sp, &constPool);
 }
@@ -78,11 +79,23 @@ ActivationRecord* VM::walkChain(int d) {
     return x;
 }
 
+void VM::grow() {
+    auto tmp = opstk;
+    opstk = new StackItem[2*MAX_OP_STACK];
+    for (int i = 0; i <= sp; i++) {
+        opstk[i] = tmp[i];
+    }
+    delete [] tmp;
+    MAX_OP_STACK *= 2;
+}
+
 StackItem& VM::top(int depth) {
     return opstk[sp-depth];
 }
 
 void VM::push(const StackItem& item) {
+    if (sp+1 == MAX_OP_STACK)
+        grow();
     opstk[++sp] = item;
 }
 
@@ -124,6 +137,9 @@ void VM::closeOver(Instruction& inst) {
         auto env = mostRecentAR(func_id);
         Closure* cl = new Closure(func, env);
         push(alloc.alloc(cl));
+        if (collector.ready()) {
+            collector.run(callstk, opstk, sp, &constPool);
+        }
     } else {
         error("Fatal error: Invalid environment.", false);
         running = false;
@@ -132,11 +148,17 @@ void VM::closeOver(Instruction& inst) {
 
 void VM::openBlock(Instruction& inst) {
     callstk = alloc.alloc(25, BLOCK_CPIDX, ip, callstk, callstk);
+    if (collector.ready()) {
+        collector.run(callstk, opstk, sp, &constPool);
+    }
 }
 
 void VM::closeBlock() {
     if (callstk != nullptr && callstk->control != nullptr) {
         callstk = callstk->control;
+    }
+    if (collector.ready()) {
+        collector.run(callstk, opstk, sp, &constPool);
     }
     if (verbLev > 1) cout<<"Leaving scope."<<endl;
 }
@@ -166,6 +188,9 @@ void VM::callProcedure(Instruction& inst) {
         Closure* close = pop().asObject()->asClosure(); 
         if (close != nullptr) {
             callstk = alloc.alloc(numArgs+15, cpIdx, ip, callstk, close->env);
+            if (collector.ready()) {
+                collector.run(callstk, opstk, sp, &constPool);
+            }
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
             }
@@ -177,7 +202,7 @@ void VM::callProcedure(Instruction& inst) {
         StackItem item = cpIdx == -1 ? opstk[sp]:constPool.get(cpIdx);
         if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
             pop();
-            NativeFunc fn = item.asObject()->asBuiltin()->func;
+            PrimFunc fn = item.asObject()->asBuiltin()->func;
             vector<StackItem> args;
             for (int i = numArgs; i > 0; i--) {
                 args.push_back(pop());
@@ -208,6 +233,9 @@ void VM::invokeMethod(Instruction& inst) {
         if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
             Closure* close = pop().asObject()->closure;
             callstk = alloc.alloc(10, inst.operand[0].asInt(), ip, callstk, close->env);
+            if (collector.ready()) {
+                collector.run(callstk, opstk, sp, &constPool);
+            }
             callstk->locals[0] = as_this;
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
@@ -230,6 +258,17 @@ void VM::invokeMethod(Instruction& inst) {
         } else if (fieldPart == "empty") {
             listEmpty();
         }
+    } else if (top(numArgs-1).type == OBJECT && top(numArgs-1).asObject()->type == STRING) {
+        string fieldPart = *(constPool.get(idx).asObject()->strval);
+        if (fieldPart == "size") {
+            push((double)top(numArgs).toString().size());
+        } else if (fieldPart == "empty") {
+            push((double)top(numArgs).toString().empty());
+        } else if (fieldPart == "split") {
+            callProcedure(inst);
+        } else if (fieldPart == "substr") {
+            callProcedure(inst);
+        }
     } else {
         error("Expected Object, but didnt get one.", true);
     }
@@ -243,6 +282,9 @@ void VM::instantiate(Instruction& inst) {
         clone->fields[m.first] = StackItem();
     }
     push(alloc.alloc(clone));
+    if (collector.ready()) {
+        collector.run(callstk, opstk, sp, &constPool);
+    }
 }
 
 void VM::storeGlobal(Instruction& inst) {
@@ -290,6 +332,9 @@ void VM::storeUpval(Instruction& inst) {
 
 void VM::makeList(Instruction& inst) {
     push(alloc.alloc(new deque<StackItem>()));
+    if (collector.ready()) {
+        collector.run(callstk, opstk, sp, &constPool);
+    }
 }
 
 void VM::loadIndexed(Instruction& inst) {
@@ -337,15 +382,6 @@ void VM::loadField(Instruction& inst) {
         auto item = object->fields[fieldName];
         top(0) = item;
     }
-}
-
-bool isListOp(string fname) {
-    if (fname == "pop") return true;
-    if (fname == "push") return true;
-    if (fname == "append") return true;
-    if (fname == "size") return true;
-    if (fname == "empty") return true;
-    return false;
 }
 
 void VM::storeField(Instruction& inst) {

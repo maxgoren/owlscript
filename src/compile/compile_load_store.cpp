@@ -81,10 +81,8 @@ void ByteCodeGenerator::emitListMethod(astnode* n) {
             genExpression(operation->left, false);
             emit(Instruction(list_push));
     } else if (operation->token.getString() == "pop") {
-
             emit(Instruction(list_pop));
     } else if (operation->token.getString() == "size") {
-
             emit(Instruction(list_len));  
     } else if (operation->token.getString() == "empty") {
             emit(Instruction(list_len));  
@@ -102,7 +100,13 @@ void ByteCodeGenerator::emitFieldAccess(astnode* n, bool isLvalue) {
             cout<<n->right->token.getString()<<endl;
         }
     }
-    emitLoad(n->left, false);
+    if (n->left->expr == CONST_EXPR) {
+        emitConstant(n->left);
+    } else if (n->left->expr == ID_EXPR) {
+        emitLoad(n->left, false);
+    } else {
+        genExpression(n->left, false);
+    }
     if (noisey) {
         cout<<"And now for the Field Part."<<endl;
     }

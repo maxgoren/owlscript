@@ -1,7 +1,5 @@
 #ifndef gc_hpp
 #define gc_hpp
-#include <vector>
-#include <memory>
 #include "constpool.hpp"
 #include "stackitem.hpp"
 #include "instruction.hpp"

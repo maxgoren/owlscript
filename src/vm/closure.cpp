@@ -4,7 +4,7 @@ string closureToString(Closure* closure) {
     return "(closure)" + closure->func.name + ", " + to_string(closure->func.start_ip);
 }
 
-string nativeFuncToString(NativeFN* fn) {
+string nativeFuncToString(Primitive* fn) {
     return "(nativefunc)" + fn->name;
 }
 
@@ -15,7 +15,7 @@ void freeClosure(Closure* cl) {
     }   
 }
 
-void freeBuiltin(NativeFN* fn) {
+void freeBuiltin(Primitive* fn) {
     if (fn != nullptr) {
         delete fn;
     }

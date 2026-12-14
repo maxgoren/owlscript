@@ -4,8 +4,8 @@
 #include "primitives.hpp"
 #include "../vm/alloc.hpp"
 
-void installPrimitive(ScopingST* st, string name, int numArgs, NativeFunc func) {
-    int cpidx = st->getConstPool()->insert(alloc.alloc(new NativeFN(name, numArgs, func)));
+void installPrimitive(ScopingST* st, string name, int numArgs, PrimFunc func) {
+    int cpidx = st->getConstPool()->insert(alloc.alloc(new Primitive(name, numArgs, func)));
     st->insert(name, cpidx);
     st->makeReady(name);
 }
@@ -14,13 +14,32 @@ StackItem clock(VM& vm, vector<StackItem> args) {
     return StackItem((double)clock()/CLOCKS_PER_SEC);
 }
 
-StackItem mathFuncs(VM& vm, vector<StackItem> args) {
-    switch (args.back().intval) {
-        case 1: return StackItem(cos(args[0].asDouble()));
-        case 2: return StackItem(sin(args[0].asDouble()));
-        case 3: return StackItem(tan(args[0].asDouble()));
-        default:
-            break;
+StackItem mathcos(VM& vm, vector<StackItem> args) {
+    return StackItem(cos(args[0].asDouble()));
+}
+StackItem mathsin(VM& vm, vector<StackItem> args) {
+    return StackItem(sin(args[0].asDouble()));
+}
+StackItem mathtan(VM& vm, vector<StackItem> args) {
+    return StackItem(tan(args[0].asDouble()));
+}
+StackItem mathabs(VM& vm, vector<StackItem> args) {
+    return StackItem(abs(args[0].asDouble()));
+}
+StackItem mathlog(VM& vm, vector<StackItem> args) {
+    return StackItem(log(args[0].asDouble()));
+}
+
+StackItem substr(VM& vm, vector<StackItem> args) {
+    if (args.size() < 3) {
+        return StackItem();
+    }
+    if (args[2].type == OBJECT && args[2].asObject()->type == STRING) {
+        string result;
+        int spos = (int)args[1].asDouble();
+        int len = (int)args[0].asDouble();
+        result = args[2].toString().substr(spos, len);
+        return StackItem(alloc.alloc(result));
     }
     return StackItem();
 }
@@ -43,6 +62,73 @@ StackItem typeOf(VM& vm, vector<StackItem> args) {
         return StackItem(alloc.alloc(gcTypeAsStr[args[0].asObject()->type]));
     }
     return StackItem(alloc.alloc(typeAsStr[args[0].type]));
+}
+
+StackItem parseInt(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        return StackItem();
+    }
+    string asStr = args[0].toString();
+    int i = 0;
+    while (isdigit(asStr[i])) {
+        i++;
+    }
+    return StackItem(stod(asStr.substr(0, i))); 
+}
+
+StackItem parseReal(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        return StackItem();
+    }
+    string asStr = args[0].toString();
+    int i = 0;
+    while (i < asStr.size() && isdigit(asStr[i])) {
+        i++;
+    }
+    if (i < asStr.size()-1 && (asStr[i] == '.' && isdigit(asStr[i+1]))) {
+        i++;
+        while (i < asStr.size() && isdigit(asStr[i])) {
+            i++;
+        }
+    }
+    return StackItem(stod(asStr.substr(0, i))); 
+}
+
+StackItem toString(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        return StackItem();
+    }
+    return StackItem(alloc.alloc(args[0].toString()));
+}
+
+StackItem hashValue(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        return StackItem();
+    }
+    return StackItem((int)std::hash<string>()(args[0].toString()));
+}
+
+StackItem split(VM& vm, vector<StackItem> args) {
+    if (args.size() < 2) {
+        return StackItem();
+    }
+    if (args[1].type == OBJECT && args[1].asObject()->type == STRING) {
+        deque<StackItem> *result = new deque<StackItem>();
+        string tosplit = args[1].toString();
+        char delim = args[0].toString()[0];
+        cout<<"Splitting "<<tosplit<<" on "<<delim<<endl;
+        int i = 0;
+        int start = 0;
+        while (i < tosplit.size()) {
+            if (tosplit[i] == delim && i != start) {
+                result->push_back(alloc.alloc(tosplit.substr(start, i-start)));
+                start = i+1;
+            }
+            i++;
+        }
+        return StackItem(alloc.alloc(result));
+    }
+    return StackItem();
 }
 
 StackItem ord(VM& vm, vector<StackItem> args) { 

@@ -23,13 +23,13 @@ void ByteCodeGenerator::optimize() {
     cfg.optimize(code, cpos, symTable);
 }
 
-vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport, bool doOpt) {
+vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport, bool doOpt, vector<string> args) {
     cs = BUILD_ST;
     if (!symTable.existsInScope("file_open")) {
         if (noisey) {
             cout<<"Initializing Built-in functions."<<endl;
         }
-        sr.initializePrimitives(&symTable);
+        sr.initializePrimitives(&symTable, args);
     }
     sr.buildSymbolTable(n, &symTable);
     cs = CODE_GEN;

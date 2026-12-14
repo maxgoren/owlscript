@@ -6,14 +6,14 @@ using namespace std;
 
 struct BlockScope;
 class VM;
-typedef StackItem (*NativeFunc)(VM& vm, vector<StackItem> args);
+typedef StackItem (*PrimFunc)(VM& vm, vector<StackItem> args);
 
-struct NativeFN {
-    NativeFunc func;
+struct Primitive {
+    PrimFunc func;
     int num_args;
     string name;
-    NativeFN(string nm, int na, NativeFunc f) : name(nm), num_args(na), func(f) { }
-    bool operator==(const NativeFN& nf) const {
+    Primitive(string nm, int na, PrimFunc f) : name(nm), num_args(na), func(f) { }
+    bool operator==(const Primitive& nf) const {
         return name == nf.name;
     }
 };
@@ -58,8 +58,8 @@ struct Closure {
 };
 
 string closureToString(Closure* closure);
-string nativeFuncToString(NativeFN* fn);
+string nativeFuncToString(Primitive* fn);
 void freeClosure(Closure* cl);
-void freeBuiltin(NativeFN* fn);
+void freeBuiltin(Primitive* fn);
 
 #endif

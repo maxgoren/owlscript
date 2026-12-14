@@ -12,6 +12,7 @@ class ConstPool {
         unordered_map<string, int> stringPool;
         unordered_map<string, int> builtins;
         StackItem* data;
+        int sysargs;
         int n;
         int maxN;
         void grow();
@@ -25,6 +26,8 @@ class ConstPool {
         int insert(StackItem item) ;
         int getStringIndex(string str);
         StackItem& get(int indx);
+        int getArgs();
+        int setArgs(StackItem args);
         StackItem& fetchMethod(int indx, string objName);
         unordered_map<string, int>& builtIns();
         int size();

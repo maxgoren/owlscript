@@ -19,6 +19,7 @@ int ConstPool::nextAddress() {
 }
 
 ConstPool::ConstPool() {
+    sysargs = -1;
     n = 0;
     maxN = 1024;
     data = new StackItem[maxN];
@@ -48,6 +49,18 @@ ConstPool& ConstPool::operator=(const ConstPool& cp) {
     }
     return *this;
 }
+int ConstPool::getArgs() {
+    return sysargs;
+}
+
+int ConstPool::setArgs(StackItem args) {
+    if (sysargs == -1) {
+        sysargs = nextAddress();
+        data[sysargs] = args;
+    }
+    return sysargs;
+}
+
 bool ConstPool::checkStringPool(string str) {
     return stringPool.find(str) != stringPool.end();
 }
@@ -59,7 +72,6 @@ int ConstPool::insert(StackItem item) {
     if (item.type == OBJECT && item.asObject()->type == STRING) {
         strval = item.toString();
         if (stringPool.find(strval) != stringPool.end()) {
-            //alloc.free(item.asObject());
             return stringPool.at(strval);
         }
     } else if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
