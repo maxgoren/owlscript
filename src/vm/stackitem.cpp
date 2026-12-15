@@ -29,7 +29,7 @@ StackItem& StackItem::operator=(const StackItem& si) {
     return *this;
 }
 
-string StackItem::toString() {
+const string StackItem::toString() const {
     switch (type) {
         case INTEGER: {
             return to_string(intval);
@@ -201,13 +201,13 @@ StackItem& StackItem::setBool(bool val) {
     return *this;
 }
 
-int StackItem::asInt() {
+const int StackItem::asInt() const {
     return intval;
 }
-double StackItem::asDouble() {
+const double StackItem::asDouble() const {
     return numval;
 }
-bool StackItem::asBool() {
+const bool StackItem::asBool() const {
     return boolval;
 }
 GCItem* StackItem::asObject() {

@@ -129,13 +129,13 @@ ActivationRecord* VM::mostRecentAR(int func_id) {
     return x == nullptr ? callstk:x;
 }
 
-void VM::closeOver(Instruction& inst) {
+void VM::closeOver(const Instruction& inst) {
     int func_id = inst.operand[0].asInt();
     auto funcobj = constPool.get(func_id);
     if (funcobj.type == OBJECT && funcobj.asObject()->type == CLOSURE) {
-        auto func = funcobj.asObject()->asClosure()->func;
+        auto clsxr = funcobj.asObject()->asClosure();
         auto env = mostRecentAR(func_id);
-        Closure* cl = new Closure(func, env);
+        Closure* cl = new Closure(clsxr->func, env);
         push(alloc.alloc(cl));
         if (collector.ready()) {
             collector.run(callstk, opstk, sp, &constPool);
@@ -146,7 +146,7 @@ void VM::closeOver(Instruction& inst) {
     }
 }
 
-void VM::openBlock(Instruction& inst) {
+void VM::openBlock(const Instruction& inst) {
     callstk = alloc.alloc(25, BLOCK_CPIDX, ip, callstk, callstk);
     if (collector.ready()) {
         collector.run(callstk, opstk, sp, &constPool);
@@ -163,7 +163,7 @@ void VM::closeBlock() {
     if (verbLev > 1) cout<<"Leaving scope."<<endl;
 }
 
-void VM::tailCall(Instruction& inst) {
+void VM::tailCall(const Instruction& inst) {
     int numArgs = inst.operand[1].asInt();
     int cpIdx = inst.operand[0].asInt();
     if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
@@ -181,7 +181,7 @@ void VM::tailCall(Instruction& inst) {
     running = false;
 }
 
-void VM::callProcedure(Instruction& inst) {
+void VM::callProcedure(const Instruction& inst) {
     int numArgs = inst.operand[1].asInt();
     int cpIdx = inst.operand[0].asInt();
     if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
@@ -220,7 +220,7 @@ void VM::retProcedure() {
     closeBlock();
 }
 
-void VM::invokeMethod(Instruction& inst) {
+void VM::invokeMethod(const Instruction& inst) {
     int numArgs = inst.operand[1].asInt()-1;
     int idx = inst.operand[0].asInt();  
     if (numArgs < 0) numArgs = 0;
@@ -274,7 +274,7 @@ void VM::invokeMethod(Instruction& inst) {
     }
 }
 
-void VM::instantiate(Instruction& inst) {
+void VM::instantiate(const Instruction& inst) {
     ClassObject* master = constPool.get(inst.operand[0].asInt()).asObject()->object;
     ClassObject* clone = new ClassObject(master->name, master->scope);
     clone->instantiated = true;
@@ -287,18 +287,18 @@ void VM::instantiate(Instruction& inst) {
     }
 }
 
-void VM::storeGlobal(Instruction& inst) {
+void VM::storeGlobal(const Instruction& inst) {
     StackItem val = pop();
     globals->locals[inst.operand[0].asInt()] =  val;
 }
 
-void VM::loadGlobal(Instruction& inst) {
+void VM::loadGlobal(const Instruction& inst) {
     if (verbLev > 1)
         cout<<"Load "<<globals->locals[inst.operand[0].asInt()].toString()<<" from "<<(inst.operand[0].asInt())<<endl;
     push(globals->locals[inst.operand[0].asInt()]);
 }
 
-void VM::loadLocal(Instruction& inst) {
+void VM::loadLocal(const Instruction& inst) {
     push(callstk->locals[inst.operand[0].asInt()]);
     if (verbLev > 1)
         cout<<"loaded local: "<<opstk[sp].toString()<<endl;
@@ -309,13 +309,13 @@ StackItem& VM::getUpValue(int depth, int addr) {
     return env == nullptr ? nilSent:env->locals[addr];
 }
 
-void VM::loadUpval(Instruction& inst) {
+void VM::loadUpval(const Instruction& inst) {
     push(getUpValue(inst.operand[1].asInt(), inst.operand[0].asInt()));
     if (verbLev > 1)
         cout<<"loaded Upval: "<<opstk[sp].toString()<<"from "<<inst.operand[0].asInt()<<" of scope "<<(inst.operand[1].asInt())<<endl;
 } 
 
-void VM::storeLocal(Instruction& inst) {
+void VM::storeLocal(const Instruction& inst) {
     int addr = inst.operand[0].asInt();
     StackItem val = pop();
     callstk->locals[addr] = val;
@@ -323,21 +323,21 @@ void VM::storeLocal(Instruction& inst) {
         cout<<"Stored local at "<<addr<<endl;
 }
 
-void VM::storeUpval(Instruction& inst) {
+void VM::storeUpval(const Instruction& inst) {
     int addr = inst.operand[0].asInt();
     walkChain(inst.operand[1].asInt())->locals[addr] = pop();
     if (verbLev > 1)
         cout<<"Stored upval at "<<addr<<" in scope "<<(inst.operand[0].asInt())<<endl;
 }
 
-void VM::makeList(Instruction& inst) {
+void VM::makeList(const Instruction& inst) {
     push(alloc.alloc(new deque<StackItem>()));
     if (collector.ready()) {
         collector.run(callstk, opstk, sp, &constPool);
     }
 }
 
-void VM::loadIndexed(Instruction& inst) {
+void VM::loadIndexed(const Instruction& inst) {
     if (top(1).type == OBJECT && top(0).type == NUMBER) {
         switch (top(1).asObject()->type) {
             case LIST: {
@@ -365,7 +365,7 @@ void VM::loadIndexed(Instruction& inst) {
     }
 }
 
-void VM::storeIndexed(Instruction& inst) {
+void VM::storeIndexed(const Instruction& inst) {
     if (top(1).type == OBJECT && top(1).asObject()->type == LIST) {
         top(1).asObject()->asList()->at(top(0).asDouble()) = top(2); 
         pop();
@@ -374,7 +374,7 @@ void VM::storeIndexed(Instruction& inst) {
     }
 }
 
-void VM::loadField(Instruction& inst) {
+void VM::loadField(const Instruction& inst) {
     if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
@@ -384,7 +384,7 @@ void VM::loadField(Instruction& inst) {
     }
 }
 
-void VM::storeField(Instruction& inst) {
+void VM::storeField(const Instruction& inst) {
     if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
@@ -393,7 +393,7 @@ void VM::storeField(Instruction& inst) {
         pop();
     }
 }
-void VM::loadConst(Instruction& inst) {
+void VM::loadConst(const Instruction& inst) {
     if (inst.operand[0].type == INTEGER) {
         push((constPool.get(inst.operand[0].asInt())));
     } else {
@@ -401,22 +401,22 @@ void VM::loadConst(Instruction& inst) {
     }
 }
 
-void VM::loadAddress(Instruction& inst) {
+void VM::loadAddress(const Instruction& inst) {
     push((inst.operand[0])); 
 }
 
-void VM::randNumber(Instruction& inst) {
+void VM::randNumber(const Instruction& inst) {
     push(fmod(rand(), inst.operand[0].asDouble())); 
 }
 
-void VM::branchOnFalse(Instruction& inst) {
+void VM::branchOnFalse(const Instruction& inst) {
     bool tmp = pop().asBool();
     if (tmp == false) {
         ip = inst.operand[0].asInt();
     }
 }
 
-void VM::uncondBranch(Instruction& inst) {
+void VM::uncondBranch(const Instruction& inst) {
     ip = inst.operand[0].asInt();
 }
 
@@ -479,7 +479,7 @@ void VM::haltvm() {
 void VM::printTopOfStack() {
     cout<<pop().toString()<<std::flush;
 }
-void VM::unaryOperation(Instruction& inst) {
+void VM::unaryOperation(const Instruction& inst) {
     switch (inst.operand[0].asInt()) {
         case VM_NEG: { 
             switch (top().type) {
@@ -490,14 +490,14 @@ void VM::unaryOperation(Instruction& inst) {
         } break;
     }
 }
-void VM::binaryOperation(Instruction& inst) {
+void VM::binaryOperation(const Instruction& inst) {
     if (inst.operand[0].asInt() > 6) {
         relationOperation(inst);
     } else {
         arithmeticOperation(inst);
     }
 }
-void VM::relationOperation(Instruction& inst) {
+void VM::relationOperation(const Instruction& inst) {
     switch (inst.operand[0].asInt()) {
         case VM_LT:   {
             top(1).setBool(top(1).lessThan(top(0)));
@@ -530,7 +530,7 @@ void VM::relationOperation(Instruction& inst) {
     top(1).type = BOOLEAN;
     sp--;
 }
-void VM::arithmeticOperation(Instruction& inst) {
+void VM::arithmeticOperation(const Instruction& inst) {
     switch (inst.operand[0].asInt()) {
         case VM_ADD:  {
             if ((top(1).type == OBJECT && top(1).asObject()->type == STRING) || (top(0).type == OBJECT && top(0).asObject()->type == STRING)) {
@@ -560,7 +560,7 @@ void VM::arithmeticOperation(Instruction& inst) {
     }
 }
 
-void VM::increment(Instruction& inst) {
+void VM::increment(const Instruction& inst) {
     if (inst.op == incr && top(0).type == NUMBER) top(0).numval += 1;
     else {
         int addr = inst.operand[0].asInt();
@@ -573,7 +573,7 @@ void VM::increment(Instruction& inst) {
     }
 }
 
-void VM::decrement(Instruction& inst) {
+void VM::decrement(const Instruction& inst) {
     if (inst.op == decr && top(0).type == NUMBER) top(0).numval -= 1;
     else {
         int addr = inst.operand[0].asInt();
@@ -594,7 +594,7 @@ void VM::sqrtvalue() {
     if (top(0).type == NUMBER) top(0).numval = sqrtf(top(0).asDouble());
 }
 
-void VM::execute(Instruction& inst) {
+void VM::execute(const Instruction& inst) {
     switch (inst.op) {
         case list_append: { appendList(); } break;
         case list_push:   { pushList(); } break;
@@ -646,10 +646,10 @@ void VM::execute(Instruction& inst) {
             break;
     }
 }
-Instruction& VM::fetch() {
+const Instruction& VM::fetch() {
     return ip < codePage.size() && ip > -1 ? codePage[ip++]:haltSent;
 }
-void VM::printInstruction(Instruction& inst) {
+void VM::printInstruction(const Instruction& inst) {
     cout<<"Instrctn: "<<ip<<": [0x0"<<inst.op<<"("<<instrStr[inst.op]<<"), "<<inst.operand[0].toString()<<","<<inst.operand[1].toString();
     cout<<"]  \n";
 }

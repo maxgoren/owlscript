@@ -5,7 +5,7 @@
 #include "heapitem.hpp"
 using namespace std;
 
-
+const int MAX_FREE_AR = 313370;
 class GCAllocator {
     private:
         friend class GarbageCollector;
@@ -34,6 +34,7 @@ class GCAllocator {
             live_count = 0;
             free_ar_count = 0;
             item_free_list = nullptr;
+            ar_free_list = nullptr;
         }
         ~GCAllocator() {
             int l = 0, f = 0, fa = 0;
@@ -55,15 +56,49 @@ class GCAllocator {
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 delete m;
             }
-            cout<<"\n final sweep: "<<l<<" live items and "<<f<<" from the free list, and "<<fa<<" activation records."<<endl;
+            ///cout<<"\n final sweep: "<<l<<" live items and "<<f<<" from the free list, and "<<fa<<" activation records."<<endl;
+        }
+        string order;
+        void freeFast(ActivationRecord* act) {
+            if (act == nullptr)
+                return;
+            auto ar = (ActivationRecord*)live_items;
+            ActivationRecord* prev = nullptr;
+            bool found = false;
+            while (ar != nullptr) {
+                if ((GCObject*)ar == (GCObject*)act) {
+                    found = true;
+                    break;
+                }
+                prev = (ActivationRecord*)ar;
+                ar = (ActivationRecord*)ar->next;
+            }
+            if (found) {
+                if (prev == nullptr) {
+                    live_items = ar->next;
+                } else {
+                    prev->next = ar->next;
+                }
+            }
+            ar->access = nullptr;
+            ar->control = nullptr;
+            ar->cp_index = -1;
+            ar->num_locals = 0;
+            ar->ret_addr = -1;
+            ar->next = ar_free_list;
+            ar_free_list = ar;
+            free_ar_count++;
+            for (int i = 0; i < MAX_LOCAL; i++) ar->locals[i].type = NIL;
         }
         void free(ActivationRecord* ar) {
             if (ar == nullptr)
                 return;
-            if (free_ar_count > 50000) {
+            if (free_ar_count > MAX_FREE_AR) {
                 delete ar;
+                //if (order.back() != 'D') order.push_back('D');
                 return;
             }
+           // if (order.back() != 'L') order.push_back('L');
             ar->access = nullptr;
             ar->control = nullptr;
             ar->cp_index = -1;
@@ -110,9 +145,7 @@ class GCAllocator {
         }
         ActivationRecord* alloc(int numLocals, int cpidx, int returnAddr, ActivationRecord* calling, ActivationRecord* defining) {
             ActivationRecord* ar = nullptr;
-            if (ar_free_list == nullptr) {
-                ar = new ActivationRecord(numLocals, cpidx, returnAddr, calling, defining);
-            } else {
+            if (free_ar_count > 0 && ar_free_list != nullptr) {
                 ar = ar_free_list;
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 free_ar_count--;
@@ -121,6 +154,10 @@ class GCAllocator {
                 ar->ret_addr = returnAddr;
                 ar->control = calling;
                 ar->access = defining;
+                //if (order.back() != 'F') order.push_back('F');
+            } else {
+                ar = new ActivationRecord(numLocals, cpidx, returnAddr, calling, defining);
+                //if (order.back() != 'M') order.push_back('M');
             }
             ar->kind = AR;
             ar->marked = false;
@@ -176,6 +213,7 @@ class GCAllocator {
         void setLiveItems(GCObject* objects, int len) {
             live_items = objects;
             live_count = len;
+            //cout<<"Memory use pattern: "<<order<<endl;
         }
         int getHeapSize() {
             return live_count;

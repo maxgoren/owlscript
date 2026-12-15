@@ -1,14 +1,13 @@
 import redblacktree;
 
 let tree := nil;
-let sed := "asearchingexample";
 let cmp := &(let m, let n) -> { (m < n); };
-for (t of sed) {
-    tree := rb_insert(tree, t, cmp);
+let cnt := 0;
+let start := clock();
+while (cnt < 100000) {
+    tree := rb_insert(tree, random(313370), cmp);
+    cnt++;
 }
-rb_print(tree);
-rb_sort(tree);
+let time := clock() - start;
 println "Is RB Valid? " + isRedBlack(tree);
-for (t of sed) {
-    println rb_get(tree, t,  cmp);
-}
+println time;

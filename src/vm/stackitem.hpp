@@ -21,7 +21,7 @@ struct StackItem {
         double numval;
         GCItem* objval;
     };
-    string toString();
+    const string toString() const;
     StackItem(int value);
     StackItem(double value);
     StackItem(bool balue);
@@ -37,11 +37,11 @@ struct StackItem {
     StackItem& mul(StackItem& rhs);
     StackItem& div(StackItem& rhs);
     StackItem& mod(StackItem& rhs);
-    int asInt();
+    const int asInt() const;
     StackItem& setInt(int val);
-    double asDouble();
+    const double asDouble() const;
     StackItem& setDouble(double val);
-    bool asBool();
+    const bool asBool() const;
     StackItem& setBool(bool val);
     GCItem* asObject();
 };

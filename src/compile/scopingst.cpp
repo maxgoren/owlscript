@@ -109,7 +109,6 @@ void ScopingST::copyObjectScope(string instanceName, string objName) {
     }
 }
 
-
 void ScopingST::openFunctionScope(string name, int L1) {
     if (currentScope->find(name) != currentScope->end()) {
        if (noisey) cout<<"Ropened function scope for "<<name<<endl;

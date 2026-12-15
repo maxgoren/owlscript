@@ -22,11 +22,14 @@ void GarbageCollector::markObject(GCObject* cur) {
             curr->marked = true;
             if (curr->type == LIST && curr->list != nullptr) {
                 for (auto & it : *curr->list) {
-                    markItem(&it);
+                    if (it.type == OBJECT && it.objval != nullptr && it.objval->marked == false)
+                        markObject(it.objval);
                 }
             } else if (curr->type == CLASS && curr->object != nullptr) {
-                for (auto & it : curr->object->fields) {
-                    markItem(&it.second);
+                for (auto & si : curr->object->fields) {
+                        if (si.second.type == OBJECT && si.second.objval != nullptr && si.second.objval->marked == false) {
+                            markObject(si.second.objval);
+                        }
                 }
             } else if (curr->type == CLOSURE && curr->closure != nullptr) {
                 markAR(curr->closure->env);
@@ -37,21 +40,15 @@ void GarbageCollector::markObject(GCObject* cur) {
     }
 }
 
-void GarbageCollector::markItem(StackItem* si) {
-    if (si->type == OBJECT && si->objval != nullptr) {
-        markObject(si->objval);
-    }
-}
-
 void GarbageCollector::markAR(ActivationRecord* ar) {
-    if (ar != nullptr && !ar->marked) {
+    while (ar != nullptr && !ar->marked) {
         ar->marked = true;
-        int N = min(100, ar->num_locals);
-        for (int i = 0; i < N; i++) {
-            markItem(&ar->locals[i]);
+        for (int i = 0; i < MAX_LOCAL; i++) {
+            if (ar->locals[i].type == OBJECT && ar->locals[i].objval != nullptr && ar->locals[i].objval->marked == false)
+                markObject(ar->locals[i].objval);
         }
-        markAR(ar->control);
         markAR(ar->access);
+        ar = ar->control;
     }
 }
 
@@ -77,20 +74,23 @@ void GarbageCollector::sweep() {
             frd++;
         }
     } 
-    //cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<endl;
+    //cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<", ";
     alloc.setLiveItems(nextGen, ltn);
     GC_LIMIT = (2*(ltn*sizeof(ActivationRecord))) + GC_MIN_BYTES;
 }
 
 void GarbageCollector::markOpStack(StackItem ops[], int sp) {
     for (int i = sp; i > 0; i--) {
-        markItem(&ops[i]);
+        if (ops[i].type == OBJECT && ops[i].objval != nullptr && ops[i].objval->marked == false)
+            markObject(ops[i].objval);
     }
 }
 
 void GarbageCollector::markConstPool(ConstPool* constPool) {
     for (int i = 0; i < constPool->maxN; i++) {
-       markItem(&constPool->data[i]);
+       StackItem* item = &constPool->data[i];
+        if (item->type == OBJECT && item->objval != nullptr && item->objval->marked == false)
+            markObject(item->objval);
     }
 }
 
