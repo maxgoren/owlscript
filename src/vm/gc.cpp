@@ -112,9 +112,9 @@ void GarbageCollector::markConstPool(ConstPool* constPool) {
 }
 
 void GarbageCollector::markRoots(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) { 
-    markOpStack(opstk, sp);
-    markConstPool(constPool);
     callstk->marked = GREY;
     fq.push(callstk);
+    markOpStack(opstk, sp);
+    markConstPool(constPool);
     markObjects();
 }
