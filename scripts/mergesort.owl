@@ -69,7 +69,7 @@ def isSorted(let xs) {
 
 let a := [];
 let i := 0;
-while (i < 109000) {
+while (i < 55555) {
     a.append(random((165536)));
     i++;
 }

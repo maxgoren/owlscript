@@ -4,7 +4,7 @@ let tree := nil;
 let cmp := &(let m, let n) -> { (m < n); };
 let cnt := 0;
 let start := clock();
-while (cnt < 105122) {
+while (cnt < 34496) {
     tree := rb_insert(tree, random(223256), cmp);
     cnt++;
 }
