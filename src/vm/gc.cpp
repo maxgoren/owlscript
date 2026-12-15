@@ -8,7 +8,7 @@ GarbageCollector::GarbageCollector() {
 }
 
 bool GarbageCollector::ready() {
-    return alloc.ready() && ((alloc.getHeapSize()*sizeof(ActivationRecord)) > GC_LIMIT);
+    return alloc.ready() && ((alloc.getHeapSize()*AVG_OBJECT_SIZE) > GC_LIMIT);
 }
 
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {

@@ -5,7 +5,7 @@
 #include "heapitem.hpp"
 using namespace std;
 
-const int MAX_FREE_AR = 31337;
+const int MAX_FREE_AR = 41337;
 class GCAllocator {
     private:
         friend class GarbageCollector;
@@ -66,10 +66,10 @@ class GCAllocator {
         void free(ActivationRecord* ar) {
             if (ar == nullptr)
                 return;
-            /*if (free_ar_count > MAX_FREE_AR) {
+            if (free_ar_count > MAX_FREE_AR) {
                 delete ar;
                 //if (order.back() != 'D') order.push_back('D');
-            } else {*/
+            } else {
                 //if (order.back() != 'L') order.push_back('L');
                 ar->access = nullptr;
                 ar->control = nullptr;
@@ -79,7 +79,7 @@ class GCAllocator {
                 ar->next = ar_free_list;
                 ar_free_list = ar;
                 free_ar_count++;
-            //}
+            }
             live_count--;
         }
         void free(GCItem* item) {
@@ -114,15 +114,12 @@ class GCAllocator {
                 default:
                     break;
             };
-            /*if (item_free_count > 55555) {
-                delete item;
-            } else {*/
+
                 item->type = NILPTR;
                 item->marked = WHITE;
                 item->next = item_free_list;
                 item_free_list = item;
                 item_free_count++;
-            //}
             live_count--;
         }
         ActivationRecord* alloc(int numLocals, int cpidx, int returnAddr, ActivationRecord* calling, ActivationRecord* defining) {
