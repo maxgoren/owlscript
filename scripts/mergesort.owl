@@ -54,7 +54,7 @@ fn sort(let xs) {
     return insort(xs, 0, xs.size());
 }
 
-def sorted(let xs) {
+def isSorted(let xs) {
     let i := 1;
     let t := xs.size();
     while (i < t) {
@@ -69,12 +69,11 @@ def sorted(let xs) {
 
 let a := [];
 let i := 0;
-while (i < 100000) {
+while (i < 109000) {
     a.append(random((165536)));
     i++;
 }
 let start := clock();
-sort(a, 0, 100000);
+sort(a, 0, 125000);
 let time :=  clock() - start;
-println sorted(a);
-println time;
+println time + ", Sorted? " + isSorted(a);

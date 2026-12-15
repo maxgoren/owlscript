@@ -6,13 +6,17 @@ enum CollectType {
     AR, FUNC, ITEM
 };
 
+enum GCMarkPhase {
+    WHITE, GREY, BLACK
+};
+
 struct GCObject {
-    bool marked;
+    GCMarkPhase marked;
     CollectType kind;
     GCObject* next;
     GCObject(CollectType t = ITEM) {
         kind = t;
-        marked = false;
+        marked = WHITE;
         next = nullptr;
     }
     virtual ~GCObject() { }

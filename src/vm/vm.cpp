@@ -534,10 +534,9 @@ void VM::arithmeticOperation(const Instruction& inst) {
     switch (inst.operand[0].asInt()) {
         case VM_ADD:  {
             if ((top(1).type == OBJECT && top(1).asObject()->type == STRING) || (top(0).type == OBJECT && top(0).asObject()->type == STRING)) {
-                string rhs = pop().toString();
-                string lhs = pop().toString();
-                string result = lhs+rhs;
+                string result = top(1).toString()+top(0).toString();
                 int idx = constPool.insert(alloc.alloc(result));
+                pop(); pop();
                 push(constPool.get(idx));
             } else {
                 top(1).add(top()); pop();
