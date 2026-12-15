@@ -3,12 +3,13 @@
 #include "constpool.hpp"
 #include "stackitem.hpp"
 #include "instruction.hpp"
+#include <queue>
 using namespace std;
 
 class GarbageCollector {
     private:
-        void markObject(GCObject* curr);
-        void markAR(ActivationRecord* callframe);
+        queue<GCObject*> fq;
+        void markObjects();
         void sweep() ;
         void markOpStack(StackItem ops[], int sp);
         void markConstPool(ConstPool* constPool);

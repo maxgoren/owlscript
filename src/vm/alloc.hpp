@@ -33,6 +33,7 @@ class GCAllocator {
         GCAllocator() {
             live_count = 0;
             free_ar_count = 0;
+            live_items = nullptr;
             item_free_list = nullptr;
             ar_free_list = nullptr;
         }
@@ -59,37 +60,6 @@ class GCAllocator {
             ///cout<<"\n final sweep: "<<l<<" live items and "<<f<<" from the free list, and "<<fa<<" activation records."<<endl;
         }
         string order;
-        void freeFast(ActivationRecord* act) {
-            if (act == nullptr)
-                return;
-            auto ar = (ActivationRecord*)live_items;
-            ActivationRecord* prev = nullptr;
-            bool found = false;
-            while (ar != nullptr) {
-                if ((GCObject*)ar == (GCObject*)act) {
-                    found = true;
-                    break;
-                }
-                prev = (ActivationRecord*)ar;
-                ar = (ActivationRecord*)ar->next;
-            }
-            if (found) {
-                if (prev == nullptr) {
-                    live_items = ar->next;
-                } else {
-                    prev->next = ar->next;
-                }
-            }
-            ar->access = nullptr;
-            ar->control = nullptr;
-            ar->cp_index = -1;
-            ar->num_locals = 0;
-            ar->ret_addr = -1;
-            ar->next = ar_free_list;
-            ar_free_list = ar;
-            free_ar_count++;
-            for (int i = 0; i < MAX_LOCAL; i++) ar->locals[i].type = NIL;
-        }
         void free(ActivationRecord* ar) {
             if (ar == nullptr)
                 return;

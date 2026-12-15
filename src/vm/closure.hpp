@@ -18,7 +18,7 @@ struct Primitive {
     }
 };
 
-struct Function : GCObject {
+struct Function {
     string name;
     int start_ip;
     BlockScope* scope;
