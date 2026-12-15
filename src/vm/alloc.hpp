@@ -112,12 +112,15 @@ class GCAllocator {
                     item->object = nullptr;
                 } break;
             };
+            if (item_free_count > 55555) {
+                delete item;
+            } else {
                 item->type = NILPTR;
                 item->marked = WHITE;
                 item->next = item_free_list;
                 item_free_list = item;
                 item_free_count++;
-            
+            }
             live_count--;
         }
         ActivationRecord* alloc(int numLocals, int cpidx, int returnAddr, ActivationRecord* calling, ActivationRecord* defining) {
