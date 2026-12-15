@@ -111,6 +111,8 @@ class GCAllocator {
                     freeClass(item->object);
                     item->object = nullptr;
                 } break;
+                default:
+                    break;
             };
             if (item_free_count > 55555) {
                 delete item;

@@ -7,10 +7,10 @@
 using namespace std;
 
 enum HeapItemType {
-    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, CLASS, REF, NILPTR
+    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, CLASS, NILPTR
 };
 
-static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "class", "reference", "nilptr"};
+static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "class", "nilptr"};
 
 struct StackItem;
 struct ClassObject;
@@ -35,14 +35,12 @@ struct GCItem : GCObject {
         Closure* closure;
         deque<StackItem>* list;
         ClassObject* object;
-        StackItem* reference;
         Primitive* nativefn;
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
     GCItem(Closure* c) : GCObject(ITEM), type(CLOSURE), closure(c) { }
     GCItem(deque<StackItem>* l) : GCObject(ITEM), type(LIST), list(l) { }
     GCItem(ClassObject* o) : GCObject(ITEM), type(CLASS), object(o) { } 
-    GCItem(StackItem* r) : GCObject(ITEM), type(REF), reference(r) { }
     GCItem(Primitive* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
     GCItem() : GCObject(ITEM), type(NILPTR) { }
     ~GCItem() { }
@@ -52,7 +50,6 @@ struct GCItem : GCObject {
             case CLOSURE: closure = si.closure; break;
             case LIST: list = si.list; break;
             case CLASS: object = si.object; break;
-            case REF: reference = si.reference; break;
             case BUILTIN: nativefn = si.nativefn;
         }
         type = si.type;
@@ -66,7 +63,6 @@ struct GCItem : GCObject {
                 case CLOSURE: closure = si.closure; break;
                 case LIST: list = si.list; break;
                 case CLASS: object = si.object; break;
-                case REF: reference = si.reference; break;
                 case BUILTIN: nativefn = si.nativefn;
             }
             type = si.type;
@@ -82,7 +78,6 @@ struct GCItem : GCObject {
             case BUILTIN: return nativeFuncToString(nativefn);
             case LIST: return listToString(list);
             case CLASS: return "(class)" + classToString(object);
-            case REF: return "(reference)";
         }
         return "(nil)";
     }
@@ -98,9 +93,6 @@ struct GCItem : GCObject {
     ClassObject* asClass() {
         return object;
     }
-    StackItem* asReference() {
-        return reference;
-    }
     bool equals(GCItem* rhs) {
         if (type != rhs->type)
             return false;
@@ -110,8 +102,7 @@ struct GCItem : GCObject {
             case CLASS: return object == rhs->object;
             case CLOSURE: return closure == rhs->closure;
             case BUILTIN: return nativefn == rhs->nativefn;
-            case REF:   return false;
-        }
+         }
         return false;
     }
 };

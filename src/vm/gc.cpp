@@ -40,11 +40,6 @@ void GarbageCollector::markObjects() {
                         curr->closure->env->marked = GREY;
                         fq.push(curr->closure->env);
                     }
-                } else if (curr->type == REF && curr->reference != nullptr) {
-                    if (curr->reference->type == OBJECT && curr->reference->objval != nullptr && curr->reference->objval->marked == WHITE) {
-                        curr->reference->objval->marked = GREY;
-                        fq.push(curr->reference->objval);
-                    }
                 }
                 curr->marked = BLACK;
             }
