@@ -1,7 +1,8 @@
 #include <algorithm>
 #include "gc.hpp"
 #include "../vm/alloc.hpp"
-unsigned const long GC_MIN_BYTES = 91337 * sizeof(ActivationRecord);
+unsigned const long AVG_OBJECT_SIZE = (sizeof(ActivationRecord)+sizeof(GCItem)) / 2;
+unsigned const long GC_MIN_BYTES = 91337 * AVG_OBJECT_SIZE;
 GarbageCollector::GarbageCollector() {
     GC_LIMIT = GC_MIN_BYTES;
 }
@@ -88,7 +89,7 @@ void GarbageCollector::sweep() {
     } 
     cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<"\n ";
     alloc.setLiveItems(nextGen, ltn);
-    const unsigned long a = 2*((frd+ltn)*sizeof(ActivationRecord));
+    const unsigned long a = 2*(ltn*AVG_OBJECT_SIZE);
     GC_LIMIT = a < GC_MIN_BYTES ? GC_MIN_BYTES:a;
 }
 
