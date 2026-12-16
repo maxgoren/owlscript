@@ -66,7 +66,7 @@ void GarbageCollector::markObjects() {
 }
 
 void GarbageCollector::sweep() {
-    GCObject* nextGen = nullptr;
+    GCObject nextGen;
     int frd = 0, ltn = 0;
     GCObject* thisGen = alloc.getLiveItems();
     while (thisGen != nullptr) {
@@ -74,8 +74,11 @@ void GarbageCollector::sweep() {
         thisGen = thisGen->next;
         if (it != nullptr && it->marked) {
             it->marked = WHITE;
-            it->next = nextGen;
-            nextGen = it;
+            it->next = nextGen.next;
+            if (nextGen.next != nullptr) {
+                nextGen.next->prev = it;
+            }
+            nextGen.next = it;
             ltn++;
         } else if (it != nullptr) {
             switch (it->kind) {
@@ -88,8 +91,8 @@ void GarbageCollector::sweep() {
         }
     } 
     cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<"\n ";
-    alloc.setLiveItems(nextGen, ltn);
-    const unsigned long a = 2*((frd+ltn)*AVG_OBJECT_SIZE);
+    alloc.setLiveItems(nextGen.next, ltn);
+    const unsigned long a = 2*((ltn)*AVG_OBJECT_SIZE);
     GC_LIMIT = a < GC_MIN_BYTES ? GC_MIN_BYTES:a;
 }
 
