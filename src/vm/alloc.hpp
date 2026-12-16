@@ -137,6 +137,7 @@ class GCAllocator {
             }
             ar->kind = AR;
             ar->marked = WHITE;
+            ar->prev = nullptr;
             ar->next = live_items;
             live_items->prev = ar;
             live_items = ar;
