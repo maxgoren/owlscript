@@ -65,10 +65,9 @@ void GarbageCollector::markObjects() {
     }
 }
 
-void GarbageCollector::sweep() {
-    GCObject* nextGen = nullptr;
-    int frd = 0, ltn = 0;
-    GCObject* thisGen = alloc.getLiveList();
+pair<GCObject*,int> sweepList(GCObject* thisGen) {
+    GCObject* nextGen;
+    int ltn = 0, frd = 0;
     while (thisGen != nullptr) {
         GCObject* it = thisGen;
         thisGen = thisGen->next;
@@ -86,9 +85,17 @@ void GarbageCollector::sweep() {
             }
             frd++;
         }
-    } 
+    }
     cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<"\n ";
+    return make_pair(nextGen,ltn); 
+}
+
+void GarbageCollector::sweep() {
+    auto [nextGen, ltn] = sweepList(alloc.getLiveItems());
     alloc.setLiveItems(nextGen, ltn);
+    auto [arGen, lta] = sweepList(alloc.getLiveAR());
+    alloc.setLiveAR((ActivationRecord*)arGen, lta);
+    ltn += lta;
     const unsigned long a = 2*(ltn*AVG_OBJECT_SIZE);
     GC_LIMIT = a < GC_MIN_BYTES ? GC_MIN_BYTES:a;
 }
