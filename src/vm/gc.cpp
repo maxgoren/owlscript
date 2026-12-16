@@ -75,9 +75,6 @@ void GarbageCollector::sweep() {
         if (it != nullptr && it->marked) {
             it->marked = WHITE;
             it->next = nextGen.next;
-            if (nextGen.next != nullptr) {
-                nextGen.next->prev = it;
-            }
             nextGen.next = it;
             ltn++;
         } else if (it != nullptr) {

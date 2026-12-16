@@ -158,9 +158,9 @@ void VM::closeBlock() {
         if (callstk->escaped) {
             callstk = callstk->control;
         } else {
-            auto tmp = callstk;
+            //auto tmp = callstk;
             callstk = callstk->control;
-            alloc.free(callstk);
+            //alloc.free(callstk);
         }
     }
     if (collector.ready()) {
@@ -194,11 +194,6 @@ void VM::callProcedure(const Instruction& inst) {
         Closure* close = pop().asObject()->asClosure(); 
         if (close != nullptr) {
             callstk = alloc.alloc(numArgs+15, cpIdx, ip, callstk, close->env);
-            if (callstk->control != close->env)
-                callstk->escaped = true;
-            if (collector.ready()) {
-                collector.run(callstk, opstk, sp, &constPool);
-            }
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
             }
