@@ -1,8 +1,8 @@
 #include <algorithm>
 #include "gc.hpp"
 #include "../vm/alloc.hpp"
-unsigned const long AVG_OBJECT_SIZE = (sizeof(ActivationRecord)+sizeof(GCItem)) / 2;
-unsigned const long GC_MIN_BYTES = 91337 * AVG_OBJECT_SIZE;
+unsigned const long AVG_OBJECT_SIZE = (sizeof(ActivationRecord)+sizeof(GCItem));
+unsigned const long GC_MIN_BYTES = 97337 * AVG_OBJECT_SIZE;
 GarbageCollector::GarbageCollector() {
     GC_LIMIT = GC_MIN_BYTES;
 }
