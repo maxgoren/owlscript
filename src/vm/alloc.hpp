@@ -14,7 +14,6 @@ class GCAllocator {
         int item_free_count;
         GCItem* item_free_list;
         GCObject* live_items;
-        ActivationRecord* live_ars;
         ActivationRecord* ar_free_list;
         GCItem* next() {
             GCItem* x = nullptr;
@@ -67,10 +66,10 @@ class GCAllocator {
         void free(ActivationRecord* ar) {
             if (ar == nullptr)
                 return;
-            if (free_ar_count > MAX_FREE_AR) {
+            /*if (free_ar_count > MAX_FREE_AR) {
                 delete ar;
                 //if (order.back() != 'D') order.push_back('D');
-            } else {
+            } else {*/
                 //if (order.back() != 'L') order.push_back('L');
                 ar->access = nullptr;
                 ar->control = nullptr;
@@ -80,7 +79,7 @@ class GCAllocator {
                 ar->next = ar_free_list;
                 ar_free_list = ar;
                 free_ar_count++;
-            }
+            //}
             live_count--;
         }
         void free(GCItem* item) {
@@ -199,7 +198,7 @@ class GCAllocator {
             return live_count;
         }
         bool ready() {
-            return live_items != nullptr && (item_free_list == nullptr);
+            return live_items != nullptr && (item_free_list == nullptr || ar_free_list == nullptr);
         }
 };
 
