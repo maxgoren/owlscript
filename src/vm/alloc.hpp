@@ -152,7 +152,7 @@ class GCAllocator {
             ar->marked = WHITE;
             ar->next = live_ars;
             live_ars = ar;
-            live_count++;
+            live_ar_count++;
             return ar;
         }
         GCItem* alloc(string s) {
