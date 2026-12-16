@@ -1,4 +1,6 @@
 #include "bcgen.hpp"
+#include "bcopt.hpp"
+#include "../vm/IndexedList.hpp"
 
 ByteCodeGenerator::ByteCodeGenerator(bool debug, ConstPool* constPool) {
     code = vector<Instruction>(1024, Instruction(halt, 0));

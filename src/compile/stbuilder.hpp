@@ -8,6 +8,7 @@
 #include "../vm/vm.hpp"
 #include "../vm/primitives.hpp"
 #include "../vm/alloc.hpp"
+#include "../vm/IndexedList.hpp"
 using namespace std;
 
 static const int GLOBAL_SCOPE = -1;
@@ -209,7 +210,7 @@ class STBuilder {
             installPrimitive(st, "tan", 1, &mathtan);
             installPrimitive(st, "log", 1, &mathlog);
             installPrimitive(st, "abs", 1, &mathabs);
-            deque<StackItem>* nargs = new deque<StackItem>();
+            IndexedList* nargs = new IndexedList();
             for (string arg : args) {
                 nargs->push_back(alloc.alloc(arg));
             }

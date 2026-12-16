@@ -16,6 +16,7 @@ owlscript:
 	g++ --std=c++17 -c -O2 src/vm/gc.cpp
 	g++ --std=c++17 -c -O2 src/vm/heapitem.cpp
 	g++ --std=c++17 -c -O2 src/vm/stackitem.cpp
+	g++ --std=c++17 -c -O2 src/vm/IndexedList.cpp
 	g++ --std=c++17 -c -O2 src/vm/vm.cpp
 	g++ --std=c++17 -c -O2 src/vm/regex/regex.cpp
 	g++ --std=c++17 -c -O2 src/owlscript.cpp
@@ -39,6 +40,7 @@ debug:
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/gc.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/heapitem.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/stackitem.cpp
+	g++ -fsanitize=address -g --std=c++17 -c src/vm/IndexedList.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/vm.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/regex/regex.cpp
 	g++ -fsanitize=address -g -std=c++17 -c src/owlscript.cpp

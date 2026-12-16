@@ -2,7 +2,6 @@
 #define stackitem_hpp
 #include <iostream>
 #include <unordered_map>
-#include <deque>
 #include "heapitem.hpp"
 using namespace std;
 
@@ -68,7 +67,7 @@ struct ClassObject  {
 
 string classToString(ClassObject* obj);
 void freeClass(ClassObject* obj);
-string listToString(deque<StackItem>* list);
+string listToString(IndexedList* list);
 
 
 #endif

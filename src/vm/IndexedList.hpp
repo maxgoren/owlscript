@@ -1,0 +1,137 @@
+#ifndef IndexedList_hpp
+#define IndexedList_hpp
+#include "stackitem.hpp"
+
+class IndexedList;
+
+class IdxListIterator {
+    private:
+        IndexedList* list;
+        int idx;
+    public:
+        IdxListIterator(IndexedList* p, int indx):  list(p), idx(indx) { }
+        IdxListIterator(const IndexedList* p, int indx) : idx(indx) { list = const_cast<IndexedList*>(p); }
+        StackItem& operator*();
+        IdxListIterator operator++() {
+            idx++;
+            return *this;
+        }
+        IdxListIterator operator++(int) {
+            return ++*this;
+        }
+        bool operator==(const IdxListIterator& oit) const {
+            return idx == oit.idx;
+        }
+        bool operator!=(const IdxListIterator& oit) const {
+            return !(*this==oit);
+        }
+};
+
+class IndexedList {
+    private:
+        StackItem* data;
+        int maxN;
+        int fp;
+        int bp;
+        int count;
+        void grow() {
+            int nextsize = 2*maxN;
+            auto tmp = data;
+            data = new StackItem[nextsize];
+            for (int i = 0, j = fp; i < maxN; i++) {
+                data[i] = tmp[(j+i)&(maxN-1)];
+            }
+            delete [] tmp;
+            maxN *= 2;
+            fp = 0;
+            bp = count;
+        }
+        void init() {
+            maxN = 8;
+            data = new StackItem[maxN];
+            bp = 0;
+            fp = 0;
+            count = 0;
+        }
+    public:
+        IndexedList() {
+            init();
+        }
+        IndexedList(const IndexedList& ol) {
+            init();
+            for (auto& m : ol) {
+                push_back(m);
+            }
+        }
+        IndexedList& operator=(const IndexedList& ol) {
+            if (this != &ol) {
+                delete [] data;
+                init();
+                for (auto & m : ol) {
+                    push_back(m);
+                }
+            }
+            return *this;
+        }
+        ~IndexedList() {
+            delete [] data;
+        }
+        int size() {
+            return count;
+        }
+        bool empty() {
+            return count == 0;
+        }
+        StackItem& front() {
+            return data[fp];
+        }
+        StackItem& back() {
+            return data[bp];
+        }
+        StackItem pop_front() {
+            auto ret = data[fp++];
+            if (fp >= maxN) fp = 0;
+            count--;
+            return ret;
+        }
+        StackItem pop_back() {
+            if (bp < 0) bp = maxN - 1;
+            count--;
+            return data[bp--];
+        }
+        void push_front(StackItem item) {
+            if (count == maxN) grow();
+            if (fp < 0) fp = maxN-1;
+            data[fp--] = item;
+            count++;
+        }
+        void push_back(StackItem item) {
+            if (count == maxN) grow();
+            data[bp++] = item;
+            if (bp >= maxN)
+                bp = 0;
+            count++;
+        }
+        StackItem& at(int index) const {
+            return data[(fp+index) & (maxN-1)];
+        }
+        StackItem& operator[](int index) {
+            return data[(fp+index) & (maxN-1)];
+        }
+        IdxListIterator begin() {
+            return IdxListIterator(this, 0);
+        }
+        IdxListIterator end() {
+            return IdxListIterator(this, count);
+        }
+        const IdxListIterator begin() const {
+            return IdxListIterator(this, 0);
+        }
+        const IdxListIterator end() const {
+            return IdxListIterator(this, count);
+        }
+};
+
+void freeList(IndexedList* list);
+
+#endif

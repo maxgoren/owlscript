@@ -1,11 +1,8 @@
 #ifndef bytecodecompiler_hpp
 #define bytecodecompiler_hpp
-#include <iomanip>
-#include <unordered_map>
 #include "../parse/ast.hpp"
 #include "../vm/instruction.hpp"
 #include "../vm/constpool.hpp"
-#include "bcopt.hpp"
 #include "scopingst.hpp"
 #include "stbuilder.hpp"
 #include "compiler_state.hpp"

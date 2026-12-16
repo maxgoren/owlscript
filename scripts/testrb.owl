@@ -9,5 +9,5 @@ while (cnt < 34496) {
     cnt++;
 }
 let time := clock() - start;
-println "Is RB Valid? " + isRedBlack(tree);
+println "Inserting 34496 items to RB Tree. Is RB Valid? " + isRedBlack(tree);
 println time;

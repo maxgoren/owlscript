@@ -14,10 +14,12 @@ struct GCObject {
     GCMarkPhase marked;
     CollectType kind;
     GCObject* next;
+    GCObject* prev;
     GCObject(CollectType t = ITEM) {
         kind = t;
         marked = WHITE;
         next = nullptr;
+        prev = nullptr;
     }
     virtual ~GCObject() { }
 };

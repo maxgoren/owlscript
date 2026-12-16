@@ -2,6 +2,7 @@
 #include <sstream>
 #include "../compile/scopingst.hpp"
 #include "primitives.hpp"
+#include "IndexedList.hpp"
 #include "../vm/alloc.hpp"
 
 void installPrimitive(ScopingST* st, string name, int numArgs, PrimFunc func) {
@@ -113,7 +114,7 @@ StackItem split(VM& vm, vector<StackItem> args) {
         return StackItem();
     }
     if (args[1].type == OBJECT && args[1].asObject()->type == STRING) {
-        deque<StackItem> *result = new deque<StackItem>();
+        IndexedList *result = new IndexedList();
         string tosplit = args[1].toString();
         char delim = args[0].toString()[0];
         cout<<"Splitting "<<tosplit<<" on "<<delim<<endl;

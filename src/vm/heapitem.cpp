@@ -1,7 +1,7 @@
 #include "heapitem.hpp"
 #include "stackitem.hpp"
-
-string listToString(deque<StackItem>* list) {
+#include "IndexedList.hpp"
+string listToString(IndexedList* list) {
     string str = "[";
     for (auto m : *list) {
         str += m.toString() + " ";

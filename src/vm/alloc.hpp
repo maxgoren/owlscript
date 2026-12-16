@@ -24,9 +24,11 @@ class GCAllocator {
                 item_free_list = (GCItem*)(item_free_list->next);
                 item_free_count--;
             }
+            x->prev = nullptr;
             x->marked = WHITE;
             x->kind = ITEM;
             x->next = live_items;
+            if (live_items != nullptr && live_items->kind == AR) live_items->prev = x;
             live_items = x;
             live_count++;
             return x;
@@ -71,6 +73,18 @@ class GCAllocator {
             ar->cp_index = -1;
             ar->num_locals = 0;
             ar->ret_addr = -1;
+            if ((ActivationRecord*)live_items == ar) {
+                live_items = ar->next;
+                if (live_items != nullptr && live_items->kind == AR)
+                    live_items->prev = nullptr;
+            } else {
+                auto prev = ar->prev;
+                if (prev != nullptr)
+                   prev->next = ar->next;
+                if (ar->next != nullptr && ar->next->kind == AR)
+                    ar->next->prev = prev;
+            }
+            ar->prev = nullptr;
             ar->next = ar_free_list;
             ar_free_list = ar;
             free_ar_count++;
@@ -89,7 +103,7 @@ class GCAllocator {
                 } break;
                 case LIST: {
                     if (item->list) {
-                        delete item->list;
+                        freeList(item->list);
                         item->list = nullptr;
                     }
                 } break;
@@ -131,10 +145,13 @@ class GCAllocator {
                 ar = new ActivationRecord(numLocals, cpidx, returnAddr, calling, defining);
                 //if (order.back() != 'M') order.push_back('M');
             }
+            ar->prev = nullptr;
+            ar->escaped = false;
             ar->kind = AR;
             ar->marked = WHITE;
             ar->next = live_items;
             live_items = ar;
+            if (live_items->next != nullptr && live_items->next->kind == AR) live_items->next->prev = live_items;
             live_count++;
             return ar;
         }
@@ -156,7 +173,7 @@ class GCAllocator {
             x->closure = c;
             return x;
         }
-        GCItem* alloc(deque<StackItem>* l) {
+        GCItem* alloc(IndexedList* l) {
             GCItem* x = next();
             x->type = LIST;
             x->list = l;
@@ -174,16 +191,18 @@ class GCAllocator {
             x->object = l;
             return x;
         }
-        void registerObject(GCObject* obj) {
-            obj->next = live_items;
-            live_items = obj;
-            live_count++;
-        }
         GCObject* getLiveItems() {
             return live_items;
         }
         void setLiveItems(GCObject* objects, int len) {
             live_items = objects;
+            GCObject* prev = nullptr;
+            for (auto it = live_items; it != nullptr; it = it->next) {
+                if (it->kind == AR) {
+                    it->prev = prev;
+                }
+                prev = it;
+            }
             live_count = len;
             //cout<<"Memory use pattern: "<<order<<endl;
         }
@@ -191,7 +210,7 @@ class GCAllocator {
             return live_count;
         }
         bool ready() {
-            return live_items != nullptr && (item_free_list == nullptr || ar_free_list == nullptr);
+            return (live_items != nullptr && item_free_list == nullptr);
         }
 };
 

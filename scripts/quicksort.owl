@@ -2,11 +2,9 @@ def exch(let a, let l, let r) {
     let tmp := a[l];
     a[l] := a[r];
     a[r] := tmp;
-    println "exch";
 }
 
 fn medof(let a, let l, let r) {
-    println "medof3";
     let m := (r+l)/2;
     if (a[l] > a[r]) {
         exch(a, l, r);
@@ -23,8 +21,7 @@ fn medof(let a, let l, let r) {
 fn partition(let a, let l, let r) {
     let v := l; 
     let j := l+1;
-    exch(a, medof( a, l, r), v);
-    println "part";
+     exch(a, medof( a, l, r), v); 
     while (j <= r) {
         if (a[j] < a[v]) {
             exch(a, j, v);
@@ -35,15 +32,47 @@ fn partition(let a, let l, let r) {
 }
 
 fn quicksort(let a, let l, let r) {
-    println "[qs]";
-    if (r > l) {
+    if (r - l < 10) {
+        let i := l;
+        while (i < r) {
+            let j := i;
+            let v := a[j];
+            while (j > l && a[j - 1] > v) {
+                a[j] := a[j - 1];
+                j--;
+            }
+            a[j] := v;
+            i++;
+        }
+    } else {
         let i := partition(a, l, r);
         quicksort(a, l, i-1);
         quicksort(a, i+1, r);
     }
 }
 
-let xs := [101,34,185,16,72,54,12,102];
-println xs;
-quicksort(xs, 0, 7);
-println xs;
+def isSorted(let xs) {
+    let i := 1;
+    let t := xs.size();
+    while (i < t) {
+        if (xs[i] < xs[i-1]) {
+            println xs[i] + " < " + xs[i - 1] + "?";
+            return false;
+        }
+        i++;
+    }
+    return true;
+}
+
+let xs := [ 1 .. 3533 ];
+let i := 0;
+while (i < xs.size()) {
+    let p := random(3533);
+    exch(xs, i, p);
+    i++;
+}
+println xs.size() + " items, Sorted? " + isSorted(xs);
+let startTime := clock();
+quicksort(xs, 0, xs.size() - 1);
+print clock() - startTime;
+println ", Sorted? " + isSorted(xs);

@@ -8,7 +8,7 @@ GarbageCollector::GarbageCollector() {
 }
 
 bool GarbageCollector::ready() {
-    return alloc.ready() && ((alloc.getHeapSize()*sizeof(ActivationRecord)) > GC_LIMIT);
+    return alloc.ready() && ((alloc.getHeapSize()*AVG_OBJECT_SIZE) > GC_LIMIT);
 }
 
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {
@@ -17,11 +17,9 @@ void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp,
 }
 void GarbageCollector::markObjects() {
     while (!fq.empty()) {
-        GCObject* cur = fq.top();
-        fq.pop();
+        GCObject* cur = fq.pop();
         if (cur != nullptr && cur->kind == ITEM) { 
             GCItem* curr = (GCItem*)cur;
-            if (curr->marked != BLACK) {
                 if (curr->type == LIST && curr->list != nullptr) {
                     for (auto & it : *curr->list) {
                         if (it.type == OBJECT && it.objval != nullptr && it.objval->marked == WHITE) {
@@ -43,10 +41,9 @@ void GarbageCollector::markObjects() {
                     }
                 }
                 curr->marked = BLACK;
-            }
         } else if (cur != nullptr && cur->kind == AR) {
             ActivationRecord* ar = (ActivationRecord*) cur;
-            for (int i = 0; i < MAX_LOCAL; i++) {
+            for (int i = 0; i < ar->num_locals; i++) {
                 if (ar->locals[i].type == OBJECT && ar->locals[i].objval != nullptr && ar->locals[i].objval->marked == WHITE) {
                     ar->locals[i].objval->marked = GREY;
                     fq.push(ar->locals[i].objval);
@@ -71,10 +68,12 @@ void GarbageCollector::sweep() {
     GCObject* thisGen = alloc.getLiveItems();
     while (thisGen != nullptr) {
         GCObject* it = thisGen;
+        it->prev = nullptr;
         thisGen = thisGen->next;
         if (it != nullptr && it->marked) {
             it->marked = WHITE;
             it->next = nextGen.next;
+            if (nextGen.next != nullptr && nextGen.next->kind == AR) nextGen.next->prev = it;
             nextGen.next = it;
             ltn++;
         } else if (it != nullptr) {
@@ -87,7 +86,7 @@ void GarbageCollector::sweep() {
             frd++;
         }
     } 
-    cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<"\n ";
+    //cout<<"Free'd: "<<frd<<" live to next: "<<ltn<<"\n ";
     alloc.setLiveItems(nextGen.next, ltn);
     const unsigned long a = 2*((ltn)*AVG_OBJECT_SIZE);
     GC_LIMIT = a < GC_MIN_BYTES ? GC_MIN_BYTES:a;

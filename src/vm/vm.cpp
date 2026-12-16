@@ -135,8 +135,9 @@ void VM::closeOver(const Instruction& inst) {
     if (funcobj.type == OBJECT && funcobj.asObject()->type == CLOSURE) {
         auto clsxr = funcobj.asObject()->asClosure();
         auto env = mostRecentAR(func_id);
-        Closure* cl = new Closure(clsxr->func, env);
-        push(alloc.alloc(cl));
+        for (auto it = env; it != nullptr && !it->escaped; it = it->access)
+            it->escaped = true;
+        push(alloc.alloc(new Closure(clsxr->func, env)));
         if (collector.ready()) {
             collector.run(callstk, opstk, sp, &constPool);
         }
@@ -158,9 +159,9 @@ void VM::closeBlock() {
         if (callstk->escaped) {
             callstk = callstk->control;
         } else {
-            //auto tmp = callstk;
+            auto tmp = callstk;
             callstk = callstk->control;
-            //alloc.free(callstk);
+            alloc.free(tmp);
         }
     }
     if (collector.ready()) {
@@ -191,14 +192,14 @@ void VM::callProcedure(const Instruction& inst) {
     int numArgs = inst.operand[1].asInt();
     int cpIdx = inst.operand[0].asInt();
     if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
-        Closure* close = pop().asObject()->asClosure(); 
-        if (close != nullptr) {
-            callstk = alloc.alloc(numArgs+15, cpIdx, ip, callstk, close->env);
+        GCItem* close = pop().asObject(); 
+        if (close->asClosure() != nullptr) {
+            callstk = alloc.alloc(numArgs+15, cpIdx, ip, callstk, close->asClosure()->env);
             for (int i = numArgs; i > 0; i--) {
                 callstk->locals[i] = pop();
             }
             callstk->locals[0] = close;
-            ip = close->func.start_ip;
+            ip = close->asClosure()->func.start_ip;
             return;
         }
     } else if (cpIdx > -1 || opstk[sp].type == OBJECT && opstk[sp].asObject()->type == BUILTIN) {
@@ -334,7 +335,7 @@ void VM::storeUpval(const Instruction& inst) {
 }
 
 void VM::makeList(const Instruction& inst) {
-    push(alloc.alloc(new deque<StackItem>()));
+    push(alloc.alloc(new IndexedList()));
     if (collector.ready()) {
         collector.run(callstk, opstk, sp, &constPool);
     }
@@ -569,6 +570,7 @@ void VM::increment(const Instruction& inst) {
         switch (inst.op) {
             case incglobal: globals->locals[addr].numval += 1; break;
             case inclocal: callstk->locals[addr].numval += 1; break;
+            case incupval: walkChain(inst.operand[1].asInt())->locals[addr].numval += 1; break;
             default:
                 break;
         }
@@ -582,6 +584,7 @@ void VM::decrement(const Instruction& inst) {
         switch (inst.op) {
             case decglobal: globals->locals[addr].numval -= 1; break;
             case declocal: callstk->locals[addr].numval -= 1; break;
+            case incupval: walkChain(inst.operand[1].asInt())->locals[addr].numval -= 1; break;
             default:
                 break;
         }
@@ -636,9 +639,11 @@ void VM::execute(const Instruction& inst) {
         case popstack:  { pop(); } break; 
         case inclocal:
         case incglobal:
+        case incupval:
         case incr:      { increment(inst); } break;
         case declocal:
         case decglobal:
+        case decupval:
         case decr:      { decrement(inst); } break;
         case floorval:  { floorvalue(); } break;
         case sqrtval:   { sqrtvalue(); } break;

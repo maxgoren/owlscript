@@ -268,7 +268,9 @@ class ByteCodeOptimizer {
                     si = stlocal;
                 } else if (i+1 < reordered.size() && reordered[i].op == stglobal && reordered[i+1].op == ldglobal && reordered[i].operand[0].asInt() == reordered[i+1].operand[0].asInt()) {
                     si = stglobal;
-                }
+                } else if (i+1 < reordered.size() && reordered[i].op == stupval && reordered[i+1].op == ldupval && reordered[i].operand[0].asInt() == reordered[i+1].operand[0].asInt()) {
+                    si = stupval;
+                } 
                 if (si != nop) {
                     reordered[i].op = dup;
                     reordered[i].operand[0].type = NIL;
@@ -281,11 +283,15 @@ class ByteCodeOptimizer {
                     si = inclocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = incglobal;
+                //} else if (i+2 < reordered.size() && reordered[i].op == ldupval && reordered[i+1].op == incr && reordered[i+2].op == stupval && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
+                //    si = incupval;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = declocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = decglobal;
-                }
+                } //else if (i+2 < reordered.size() && reordered[i].op == ldupval && reordered[i+1].op == decr && reordered[i+2].op == stupval && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
+                  //  si = decupval;
+                //}
                 if (si != nop) {
                     reordered[i].op = si;
                     reordered[i+1].op = nop;
