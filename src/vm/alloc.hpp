@@ -9,7 +9,6 @@ const int MAX_FREE_AR = 41337;
 class GCAllocator {
     private:
         friend class GarbageCollector;
-        int live_ar_count;
         int live_count;
         int free_ar_count;
         int item_free_count;
@@ -36,11 +35,9 @@ class GCAllocator {
     public:
         GCAllocator() {
             live_count = 0;
-            live_ar_count = 0;
             free_ar_count = 0;
             item_free_count = 0;
             live_items = nullptr;
-            live_ars = nullptr;
             item_free_list = nullptr;
             ar_free_list = nullptr;
         }
@@ -49,12 +46,6 @@ class GCAllocator {
             while (live_items != nullptr) {
                 auto m = live_items;
                 live_items = live_items->next;
-                delete m;
-                l++;
-            }
-            while (live_ars != nullptr) {
-                auto m = live_ars;
-                live_ars = (ActivationRecord*)live_ars->next;
                 delete m;
                 l++;
             }
@@ -150,9 +141,9 @@ class GCAllocator {
             }
             ar->kind = AR;
             ar->marked = WHITE;
-            ar->next = live_ars;
-            live_ars = ar;
-            live_ar_count++;
+            ar->next = live_items;
+            live_items = ar;
+            live_count++;
             return ar;
         }
         GCItem* alloc(string s) {
@@ -199,17 +190,10 @@ class GCAllocator {
         GCObject* getLiveItems() {
             return live_items;
         }
-        ActivationRecord* getLiveAR() {
-            return live_ars;
-        }
         void setLiveItems(GCObject* objects, int len) {
             live_items = objects;
             live_count = len;
             //cout<<"Memory use pattern: "<<order<<endl;
-        }
-        void setLiveAR(ActivationRecord* ar, int len) {
-            live_ars = ar;
-            live_ar_count = len;
         }
         int getHeapSize() {
             return live_count;
