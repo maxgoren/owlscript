@@ -101,7 +101,7 @@ class IndexedList {
         }
         void push_front(StackItem item) {
             if (count == maxN) grow();
-            if (fp <= 0) fp = maxN-1;
+            if (fp <= 0) fp = maxN;
             data[--fp] = item;
             count++;
         }

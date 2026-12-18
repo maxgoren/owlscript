@@ -14,7 +14,7 @@ struct GCObject {
     GCMarkPhase marked;
     CollectType kind;
     GCObject* next;
-    GCObject* prev;
+    GCObject* prev; // only used by Activation records to allow O(1) unlinking & recycling of non-escaping closures 
     GCObject(CollectType t = ITEM) {
         kind = t;
         marked = WHITE;

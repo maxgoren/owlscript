@@ -30,5 +30,9 @@ fq.put(86);
 st.put(13);
 st.put(24);
 st.put(86);
-println st;
-println fq;
+while (!fq.isEmpty()) {
+    st.put(fq.remove());
+}
+while (!st.isEmpty()) {
+    println st.remove();
+}

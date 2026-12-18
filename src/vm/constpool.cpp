@@ -109,7 +109,7 @@ StackItem& ConstPool::fetchMethod(int indx, string objName) {
         name = objName+"_"+name;
         for (int i = 0; i < n; i++) {
             if (data[i].type == OBJECT && data[i].asObject()->type == CLOSURE && data[i].asObject()->asClosure()->func.name == name) {
-                    return data[i];
+                return data[i];
             }
         }
     }

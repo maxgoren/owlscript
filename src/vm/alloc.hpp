@@ -1,11 +1,9 @@
 #ifndef alloc_hpp
 #define alloc_hpp
-#include <iostream>
 #include "callframe.hpp"
 #include "heapitem.hpp"
 using namespace std;
 
-const int MAX_FREE_AR = 41337;
 class GCAllocator {
     private:
         friend class GarbageCollector;

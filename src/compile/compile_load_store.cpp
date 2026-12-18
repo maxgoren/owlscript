@@ -134,9 +134,14 @@ void ByteCodeGenerator::emitFieldAccess(astnode* n, bool isLvalue) {
             if (t->right->expr == FIELD_EXPR) {
                 t = t->right;
             } else {
-                fieldname = symTable.getConstPool()->insert(alloc.alloc(t->right->token.getString()));
-                emit(Instruction(isLvalue ? stfield:ldfield, fieldname));
-                t = t->left;
+                if (t->right->expr == ID_EXPR) {
+                    fieldname = symTable.getConstPool()->insert(alloc.alloc(t->right->token.getString()));
+                    emit(Instruction(isLvalue ? stfield:ldfield, fieldname));
+                    t = t->left;
+                } else if (t->right->expr == FUNC_EXPR) {
+                    emitMethodCall(t);
+                    break;
+                }
             }
         }
     }
