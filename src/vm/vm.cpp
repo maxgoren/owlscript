@@ -37,7 +37,7 @@ VM::VM() {
 }
 
 VM::~VM() {
-
+    delete [] opstk;
 }
 
 ConstPool* VM::getConstPool() {
@@ -161,7 +161,7 @@ void VM::closeBlock() {
         } else {
             auto tmp = callstk;
             callstk = callstk->control;
-            alloc.free(tmp);
+            alloc.recycle(tmp);
         }
     }
     if (collector.ready()) {
@@ -282,9 +282,6 @@ void VM::instantiate(const Instruction& inst) {
     ClassObject* master = constPool.get(inst.operand[0].asInt()).asObject()->object;
     ClassObject* clone = new ClassObject(master->name, master->scope);
     clone->instantiated = true;
-    for (auto m : master->fields) {
-        clone->fields[m.first] = StackItem();
-    }
     push(alloc.alloc(clone));
     if (collector.ready()) {
         collector.run(callstk, opstk, sp, &constPool);
@@ -383,7 +380,8 @@ void VM::loadField(const Instruction& inst) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
         auto object = top(0).asObject()->object;
-        auto item = object->fields[fieldName];
+        int fidx = object->scope->find(fieldName).addr;
+        auto item = object->fields[fidx];
         top(0) = item;
     }
 }
@@ -392,7 +390,8 @@ void VM::storeField(const Instruction& inst) {
     if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
-        top(0).asObject()->object->fields[fieldName] = top(1);
+        int fidx = top(0).asObject()->asClass()->scope->find(fieldName).addr;
+        top(0).asObject()->object->fields[fidx] = top(1);
         top(1) = top(0);
         pop();
     }

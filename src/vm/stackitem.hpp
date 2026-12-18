@@ -51,16 +51,12 @@ struct ClassObject  {
     string name;
     int cpIdx;
     int start_ip;
-    unordered_map<string, StackItem> fields;
+    StackItem fields[64];
     bool instantiated;
     BlockScope* scope;
-    bool hasConstructor;
-    int constructorIndex;
     ClassObject(string n = "",  BlockScope* s = nullptr) {
         name = n;
         scope = s;
-        hasConstructor = false;
-        constructorIndex = 0;
         start_ip = 0;
     }
 };

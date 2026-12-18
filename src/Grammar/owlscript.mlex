@@ -9,15 +9,12 @@
 {"let",TK_LET}
 {"int",TK_INT}
 {"new",TK_NEW}
-{"pop",TK_POP}
 {"var",TK_LET}
 {"for",TK_FOR}
 {"nil",TK_NIL}
 {"else",TK_ELSE}
 {"true",TK_TRUE}
 {"this", TK_THIS}
-{"first",TK_FIRST}
-{"rest",TK_REST}
 {"from",TK_FROM}
 {"sqrt",TK_SQRT}
 {"floor",TK_FLOOR}

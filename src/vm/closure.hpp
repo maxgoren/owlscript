@@ -21,7 +21,6 @@ struct Primitive {
 struct Function {
     string name;
     int start_ip;
-    BlockScope* scope;
     Function(string n = "<none>", int sip = -1) : name(n), start_ip(sip) { }
     Function(const Function& f) {
         name = f.name;

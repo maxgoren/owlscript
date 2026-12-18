@@ -39,18 +39,18 @@ class IndexedList {
             auto tmp = data;
             data = new StackItem[nextsize];
             for (int i = 0, j = fp; i < maxN; i++) {
-                data[i] = tmp[(j+i)&(maxN-1)];
+                data[i+1] = tmp[(j+i)&(maxN-1)];
             }
             delete [] tmp;
             maxN *= 2;
-            fp = 0;
-            bp = count;
+            fp = 1;
+            bp = count+1;
         }
         void init() {
-            maxN = 8;
+            maxN = 4;
             data = new StackItem[maxN];
-            bp = 0;
-            fp = 0;
+            bp = 1;
+            fp = 1;
             count = 0;
         }
     public:
@@ -95,14 +95,14 @@ class IndexedList {
             return ret;
         }
         StackItem pop_back() {
-            if (bp < 0) bp = maxN - 1;
+            if (bp <= 0) bp = maxN - 1;
             count--;
             return data[bp--];
         }
         void push_front(StackItem item) {
             if (count == maxN) grow();
-            if (fp < 0) fp = maxN-1;
-            data[fp--] = item;
+            if (fp <= 0) fp = maxN-1;
+            data[--fp] = item;
             count++;
         }
         void push_back(StackItem item) {

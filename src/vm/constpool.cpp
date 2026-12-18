@@ -1,4 +1,5 @@
 #include "constpool.hpp"
+#include "alloc.hpp"
 
 void ConstPool::grow() {
     auto tmp = data;
@@ -26,6 +27,11 @@ ConstPool::ConstPool() {
 }
 
 ConstPool::~ConstPool() {
+    for (int i = 0; i <= n; i++) {
+        if (data[i].type == OBJECT && data[i].objval != nullptr) {
+           data[i].objval->marked = WHITE;
+        }
+    }
     delete [] data;
 }
 

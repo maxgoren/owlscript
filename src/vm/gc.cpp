@@ -28,10 +28,10 @@ void GarbageCollector::markObjects() {
                         }
                     }
                 } else if (curr->type == CLASS && curr->object != nullptr) {
-                    for (auto & si : curr->object->fields) {
-                        if (si.second.type == OBJECT && si.second.objval != nullptr && si.second.objval->marked == WHITE) {
-                            si.second.objval->marked = GREY;
-                            fq.push(si.second.objval);
+                    for (int i = 0; i < MAX_LOCAL; i++) {
+                        if (curr->object->fields[i].type == OBJECT && curr->object->fields[i].objval != nullptr && curr->object->fields[i].objval->marked == WHITE) {
+                            curr->object->fields[i].objval->marked = GREY;
+                            fq.push(curr->object->fields[i].objval);
                         }
                     }
                 } else if (curr->type == CLOSURE && curr->closure != nullptr) {
@@ -43,7 +43,7 @@ void GarbageCollector::markObjects() {
                 curr->marked = BLACK;
         } else if (cur != nullptr && cur->kind == AR) {
             ActivationRecord* ar = (ActivationRecord*) cur;
-            for (int i = 0; i < ar->num_locals; i++) {
+            for (int i = 0; i < MAX_LOCAL; i++) {
                 if (ar->locals[i].type == OBJECT && ar->locals[i].objval != nullptr && ar->locals[i].objval->marked == WHITE) {
                     ar->locals[i].objval->marked = GREY;
                     fq.push(ar->locals[i].objval);
@@ -78,8 +78,8 @@ void GarbageCollector::sweep() {
             ltn++;
         } else if (it != nullptr) {
             switch (it->kind) {
-                case AR:   alloc.free((ActivationRecord*)it); break;
-                case ITEM: alloc.free((GCItem*)it); break;
+                case AR:   alloc.recycle((ActivationRecord*)it); break;
+                case ITEM: alloc.recycle((GCItem*)it); break;
                 default: 
                     break;
             }
@@ -106,7 +106,6 @@ void GarbageCollector::markConstPool(ConstPool* constPool) {
        StackItem* item = &constPool->data[i];
         if (item->type == OBJECT && item->objval != nullptr && item->objval->marked == WHITE) {
             item->objval->marked = GREY;
-            fq.push(item->objval);    
         }
     }
 }
@@ -115,6 +114,6 @@ void GarbageCollector::markRoots(ActivationRecord* callstk, StackItem opstk[], i
     callstk->marked = GREY;
     fq.push(callstk);
     markOpStack(opstk, sp);
-    markConstPool(constPool);
     markObjects();
+    markConstPool(constPool);
 }

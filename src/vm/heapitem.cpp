@@ -1,6 +1,7 @@
 #include "heapitem.hpp"
 #include "stackitem.hpp"
 #include "IndexedList.hpp"
+#include "../compile/scopingst.hpp"
 string listToString(IndexedList* list) {
     string str = "[";
     for (auto m : *list) {
@@ -15,8 +16,8 @@ string classToString(ClassObject* obj) {
     }
     if (obj->instantiated) {
         string str = obj->name + "{ ";
-        for (auto m : obj->fields) {
-            str += m.first + ": " + m.second.toString() +" ";
+        for (auto m = obj->scope->iter(); !m.done(); m.next()) {
+            str += m.get().name + ": " + obj->fields[m.get().addr].toString() +" ";
         }
         str += "} ";
         return str;

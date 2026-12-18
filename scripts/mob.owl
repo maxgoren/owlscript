@@ -13,7 +13,7 @@ fn A(var k, var x1, var x2, var x3, var x4, var x5) {
 } 
 let startTime := clock();
 let k := 1;
-while (k <= 19) {
+while (k <= 17) {
     print k + ": ";
     print  A(k, delay(1), delay(-1), delay(-1), delay(1), delay(0)); 
     println ", finished in " + (clock() - startTime);

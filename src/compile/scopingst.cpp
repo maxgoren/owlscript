@@ -1,5 +1,7 @@
 #include "scopingst.hpp"
 #include "../vm/alloc.hpp"
+#include <unordered_set>
+using namespace std;
 
 BlockScopeIterator::BlockScopeIterator(SymbolTableEntry* s, int n) {
     cpos = s;
@@ -60,24 +62,31 @@ ScopingST::ScopingST(bool noise) {
 }
 
 
-void freeBlockScope(BlockScope* scope) {
+void freeBlockScope(BlockScope* scope, unordered_set<BlockScope*>& seen) {
     if (scope == nullptr)
         return;
+    if (seen.find(scope) == seen.end()) {
+        seen.insert(scope);
+        freeBlockScope(scope->getEnclosing(), seen);
+    }
     for (auto it = scope->iter(); !it.done(); it.next()) {
-        if (it.get().scope != nullptr) {
-            freeBlockScope(it.get().scope);
+        if (it.get().scope != nullptr && seen.find(it.get().scope) == seen.end()) {
+            seen.insert(scope);
+            freeBlockScope(it.get().scope, seen);
         }
     }
-    delete scope;
 }
 
 ScopingST::~ScopingST() {
-    freeBlockScope(currentScope);
+    unordered_set<BlockScope*> seen;
+    freeBlockScope(currentScope, seen);
+    for (auto m : seen) {
+        if (m != nullptr) delete m;
+    }
 }
 void ScopingST::setConstPool(ConstPool* pool) {
     constPool = pool;
 }
-
 
 void ScopingST::openObjectScope(string name) {
     if (currentScope->find(name) != currentScope->end()) {
@@ -129,11 +138,6 @@ void ScopingST::openFunctionScope(string name, int L1) {
         currentScope = ns;
         if (in_class) {
             currentScope->insert("this", SymbolTableEntry("this", 0, depth(currentScope), true));
-            string scopeName = currentScope->enclosingScope->scope_name;
-            if (name == scopeName+"_"+scopeName) {
-                objectDefs[scopeName]->hasConstructor = true;
-                objectDefs[scopeName]->constructorIndex = constIdx;
-            }
         }
     }
 }

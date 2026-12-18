@@ -265,7 +265,7 @@ void ByteCodeGenerator::emitBlessExpr(astnode* n) {
 
     auto it = klass->scope->iter();
     for (auto x = n->right; x != nullptr && !it.done(); x = x->next) {
-        genExpression(x, false);
+            genExpression(x, false);
         it.next();
     }
 

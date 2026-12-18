@@ -91,7 +91,7 @@ class FileStringBuffer : public CharBuffer {
             string buff;
             while (gfile.good()) {
                 getline(gfile, buff);
-                if (buff.back() == '\r') buff.pop_back();
+                if (!buff.empty() && buff.back() == '\r') buff.pop_back();
                 lines.push_back(buff);
             }
             line_pos = 0;

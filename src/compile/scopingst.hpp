@@ -106,7 +106,7 @@ class ScopingST {
         ConstPool* constPool;
         SymbolTableEntry nfSentinel;
         unordered_map<string, ClassObject*> objectDefs;
-        int nextAddr() ;
+        int nextAddr();
         int depth(BlockScope* s);
         void printST(BlockScope* s, int d) ;
         bool inClass;
