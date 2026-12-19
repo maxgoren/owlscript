@@ -34,7 +34,7 @@ fn partition(let a, let l, let r) {
 fn quicksort(let a, let l, let r) {
     if (r - l < 10) {
         let i := l;
-        while (i < r) {
+        while (i <= r) {
             let j := i;
             let v := a[j];
             while (j > l && a[j - 1] > v) {

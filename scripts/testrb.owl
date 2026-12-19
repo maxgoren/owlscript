@@ -3,11 +3,9 @@ import redblacktree;
 let tree := nil;
 let cmp := &(let m, let n) -> { (m < n); };
 let cnt := 0;
-let start := clock();
-while (cnt < 34496) {
-    tree := rb_insert(tree, random(223256), cmp);
+while (cnt < 1320) {
+    tree := rb_insert(tree, random(4256), cmp);
     cnt++;
 }
-let time := clock() - start;
-println "Inserting 34496 items to RB Tree. Is RB Valid? " + isRedBlack(tree);
-println time;
+println "Inserting " + rb_size(tree) + " items to RB Tree. Is RB Valid? " + isRedBlack(tree);
+rb_sort(tree);

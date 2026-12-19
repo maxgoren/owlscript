@@ -162,3 +162,10 @@ fn rb_get(let tree, let key, let cmp) {
     }
     return nil;
 }
+
+def rb_size(let tree) {
+    if (tree == nil) {
+        return 0.0;
+    }
+    return (1 + rb_size(tree.left) + rb_size(tree.right));
+}

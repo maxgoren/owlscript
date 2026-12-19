@@ -81,8 +81,9 @@ class ByteCodeOptimizer {
             }
         }
         BasicBlock* findBlock(int target) {
-           if (target >= blocks[blockMap[target]].start_index && target <= blocks[blockMap[target]].end_index)
-               return &blocks[blockMap[target]];
+            for (int i = 0; i < blocks.size(); i++)
+                if (target >= blocks[i].start_index && target <= blocks[i].end_index)
+                    return &blocks[i];
             return nullptr;
         }
         void addCallTarget(BasicBlock* from, BasicBlock* to) {

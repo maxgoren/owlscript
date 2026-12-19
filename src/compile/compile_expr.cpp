@@ -265,27 +265,28 @@ void ByteCodeGenerator::emitBlessExpr(astnode* n) {
 
     auto it = klass->scope->iter();
     for (auto x = n->right; x != nullptr && !it.done(); x = x->next) {
-            genExpression(x, false);
+        genExpression(x, false);
         it.next();
     }
 
     emit(Instruction(mkstruct, cpIdx, klass->scope->size()));
 
     it = klass->scope->iter();
-    vector<int> idxs;
+    vector<int> idxs(klass->scope->size()+1, -1);
     for (auto x = n->right; x != nullptr && !it.done(); ) {
         if (it.get().constPoolIndex == -1)
             it.get().constPoolIndex = symTable.getConstPool()->insert(alloc.alloc(it.get().name));
         if (it.get().name == "this") {
             it.next();
         } else {
-            idxs.push_back(it.get().constPoolIndex);
+            idxs[it.get().addr] = it.get().constPoolIndex;
             it.next();
             x = x->next;
         }
     }
     while (!idxs.empty()) {
-        emit(Instruction(stfield, idxs.back()));
+        if (idxs.back() != -1)
+            emit(Instruction(stfield, idxs.back()));
         idxs.pop_back();
     }
     /*

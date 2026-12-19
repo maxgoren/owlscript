@@ -379,10 +379,9 @@ void VM::loadField(const Instruction& inst) {
     if (top(0).type == OBJECT && top(0).asObject()->type == CLASS) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
-        auto object = top(0).asObject()->object;
+        auto object = pop().asObject()->object;
         int fidx = object->scope->find(fieldName).addr;
-        auto item = object->fields[fidx];
-        top(0) = item;
+        push(object->fields[fidx]);
     }
 }
 
@@ -391,7 +390,7 @@ void VM::storeField(const Instruction& inst) {
         int idx = inst.operand[0].asInt();    
         string fieldName = *(constPool.get(idx).asObject()->strval);
         int fidx = top(0).asObject()->asClass()->scope->find(fieldName).addr;
-        top(0).asObject()->object->fields[fidx] = top(1);
+        top(0).asObject()->asClass()->fields[fidx] = top(1);
         top(1) = top(0);
         pop();
     }

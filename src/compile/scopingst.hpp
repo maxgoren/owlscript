@@ -1,8 +1,7 @@
 #ifndef scopingst_hpp
 #define scopingst_hpp
 #include <iostream>
-#include <vector>
-#include <map>
+#include <cinttypes>
 #include "../vm/stackitem.hpp"
 #include "../vm/constpool.hpp"
 #include "../vm/callframe.hpp"
@@ -29,10 +28,11 @@ struct SymbolTableEntry {
     int lineNum;
     bool isReady;
     BlockScope* scope;
-    SymbolTableEntry(string n, int adr, int cpi, SymTableType t, int d) : type(t), addr(adr), name(n), depth(d), constPoolIndex(cpi), lineNum(0), isReady(false), scope(nullptr) { }
-    SymbolTableEntry(string n, int adr, int d) : type(LOCALVAR), name(n), addr(adr), depth(d), constPoolIndex(-1), lineNum(0), isReady(false), scope(nullptr) { }
-    SymbolTableEntry(string n, int adr, int d, bool ready) : type(LOCALVAR), name(n), addr(adr), depth(d), constPoolIndex(-1), lineNum(0), isReady(ready), scope(nullptr) { }
-    SymbolTableEntry() : type(NONE), addr(-1), constPoolIndex(-1), lineNum(0), isReady(false), scope(nullptr) { }
+    SymbolTableEntry* next; //for iterating over hash-table entries in insertion-order
+    SymbolTableEntry(string n, int adr, int cpi, SymTableType t, int d) : type(t), addr(adr), name(n), depth(d), constPoolIndex(cpi), lineNum(0), isReady(false), scope(nullptr), next(nullptr) { }
+    SymbolTableEntry(string n, int adr, int d) : type(LOCALVAR), name(n), addr(adr), depth(d), constPoolIndex(-1), lineNum(0), isReady(false), scope(nullptr), next(nullptr) { }
+    SymbolTableEntry(string n, int adr, int d, bool ready) : type(LOCALVAR), name(n), addr(adr), depth(d), constPoolIndex(-1), lineNum(0), isReady(ready), scope(nullptr), next(nullptr) { }
+    SymbolTableEntry() : type(NONE), addr(-1), constPoolIndex(-1), lineNum(0), isReady(false), scope(nullptr), next(nullptr) { }
     SymbolTableEntry(const SymbolTableEntry& e) {
         name = e.name;
         type = e.type;
@@ -57,7 +57,7 @@ struct SymbolTableEntry {
         return *this;
     }
     bool operator==(const SymbolTableEntry& st) const {
-        return name == st.name && type == st.type && addr == st.addr && lineNum == st.lineNum;
+        return name == st.name && type == st.type && addr == st.addr;
     }
     bool operator!=(const SymbolTableEntry& st) const {
         return !(*this==st);
@@ -69,11 +69,9 @@ struct SymbolTableEntry {
 
 class BlockScopeIterator {
     private:
-        SymbolTableEntry* cpos;
-        int ipos;
-        int fpos;
+        SymbolTableEntry* current;
     public:
-        BlockScopeIterator(SymbolTableEntry* s, int n);
+        BlockScopeIterator(SymbolTableEntry* s);
         bool done();
         SymbolTableEntry& get();
         void next();
@@ -86,9 +84,12 @@ class BlockScope {
         SymbolTableEntry data[MAX_LOCALS];
         int n;
         BlockScope* enclosingScope;
+        SymbolTableEntry* ins_ord_head;
+        SymbolTableEntry* ins_ord_tail;
         SymbolTableEntry nfSentinel;
         bool is_class;
         string scope_name;
+        uint32_t probe_slot(uint32_t idx);
     public:
         BlockScope(BlockScope* parent, string name);
         int size();

@@ -1,21 +1,20 @@
 #include "scopingst.hpp"
 #include "../vm/alloc.hpp"
 #include <unordered_set>
+#include <cinttypes>
 using namespace std;
 
-BlockScopeIterator::BlockScopeIterator(SymbolTableEntry* s, int n) {
-    cpos = s;
-    ipos = 0;
-    fpos = n;
+BlockScopeIterator::BlockScopeIterator(SymbolTableEntry* s) {
+    current = s;
 }
 bool BlockScopeIterator::done() {
-    return ipos == fpos;
+    return current == nullptr;;
 }
 SymbolTableEntry& BlockScopeIterator::get() {
-    return cpos[ipos];
+    return *current;
 }
 void BlockScopeIterator::next() {
-    ipos++;
+    current = current->next;
 }
 BlockScope::BlockScope(BlockScope* parent = nullptr, string scopeName = "") {
     n = 0;
@@ -23,22 +22,42 @@ BlockScope::BlockScope(BlockScope* parent = nullptr, string scopeName = "") {
     nfSentinel = SymbolTableEntry("not found", -1, -1);
     is_class = false;
     scope_name = scopeName;
+    ins_ord_head = nullptr;
+    ins_ord_tail = nullptr;
 }
 int BlockScope::size() {
     return n;
 }
+
+uint32_t hashname(const string& name) {
+    uint32_t h = 5381;
+    for (unsigned char c : name) {
+        h = (h << 27) | (h >> 5);
+        h ^= c;
+    }
+    h ^= (h >> 16);
+    h *= 0x31337421;
+    h ^= (h >> 13);
+    return (h * (uint64_t)MAX_LOCALS) >> 32;
+}
+
+
 void BlockScope::insert(string name, SymbolTableEntry st) {
-    data[n++] = st;
+    int idx = hashname(name) % MAX_LOCALS;
+    while (data[idx].type != NONE) idx = (idx+1) % MAX_LOCALS;
+    data[idx] = st;
+    n++;
+    if (ins_ord_head == nullptr) {
+        ins_ord_head = &data[idx];
+    } else {
+        ins_ord_tail->next = &data[idx];
+    }
+    ins_ord_tail = &data[idx];
 }
 SymbolTableEntry& BlockScope::find(string name) {
-    int idx = 0;
-    while (idx < n) {
-        if (data[idx].name == name) {
-            return data[idx];
-        }
-        idx++;
-    }
-    return nfSentinel;
+    int idx = hashname(name) % MAX_LOCALS;
+    while (data[idx].type != NONE && data[idx].name != name) idx = (idx+1) % MAX_LOCALS;
+    return data[idx].name == name ? data[idx]:nfSentinel;
 }
 SymbolTableEntry& BlockScope::end() {
     return nfSentinel;
@@ -49,7 +68,7 @@ SymbolTableEntry& BlockScope::operator[](string name) {
     return find(name);
 }
 BlockScopeIterator BlockScope::iter() {
-    return BlockScopeIterator(data, n);
+    return BlockScopeIterator(ins_ord_head);
 }
 BlockScope* BlockScope::getEnclosing() {
     return enclosingScope;
