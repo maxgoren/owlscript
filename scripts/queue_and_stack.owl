@@ -27,12 +27,30 @@ let st := new Stack([]);
 fq.put(13);
 fq.put(24);
 fq.put(86);
+fq.put(93);
+fq.put(102);
+fq.put(204);
+fq.put(300);
+fq.put(403);
+fq.put(441);
+fq.put(586);
 st.put(13);
 st.put(24);
 st.put(86);
+st.put(93);
+st.put(102);
+st.put(204);
+st.put(300);
+st.put(403);
+st.put(441);
+st.put(586);
 while (!fq.isEmpty()) {
-    st.put(fq.remove());
+    let tmp := fq.remove();
+    st.put(tmp);
+    println tmp;
 }
+println "--";
+let prev := nil, cur := nil;
 while (!st.isEmpty()) {
     println st.remove();
 }

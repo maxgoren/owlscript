@@ -32,13 +32,20 @@ lists can be explicitly declared or generated from a range expression
     let ys := [ 1 .. 5];
 ```
 
-list elements can be accessed by index, 
+list elements can be accessed by index, and their length obtained with the size() method.
 ```
     let idx := 0;
     while (idx < xs.size()) {
         println xs[idx];
         idx++;
     }
+```
+
+other built in list methods include push(), pop(), append(), and empty()
+```
+    list.empty() == (list.size() == 0)
+    list.push(13);
+    list.append(42);
 ```
 
 lists can also be iterated over using a foreach loop
@@ -79,7 +86,24 @@ user defined classes have _implicit_ constructors, which assign the result of su
     }
 
     let nn := new Node(42, nil, nil);
-    nn.left := new Node(12, nil, nil);
+    nn.left := new Node(12, nil, new Node(15, nil, nil));
+```
+
+Accessing class members from within methods _requires_ the use of the `this` keyword
+```
+    class Example {
+        let info;
+        let data;
+        def setInfo(let x) {
+            this.info := x;
+        }
+        def getInfo() {
+            return this.info;
+        }
+        def getData() {
+            return this.data;
+        }
+    };
 ```
 
 set comprehensions allow for succintly building lists quickly using both named and unnamed functions:

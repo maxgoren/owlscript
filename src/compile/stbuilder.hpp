@@ -73,6 +73,7 @@ class STBuilder {
                             } else {
                                 buildExpressionST(binexpr->right, false);
                                 buildExpressionST(binexpr->left, true);
+                                buildExpressionST(binexpr->next, true);
                             }
                         } break;          
                     }
@@ -169,6 +170,7 @@ class STBuilder {
                 default: 
                     buildExpressionST(t->left, fromLet);
                     buildExpressionST(t->right, fromLet);
+                    if (fromLet) buildExpressionST(t->next, true);
                     break;
             }
             buildSymbolTable(t->next);

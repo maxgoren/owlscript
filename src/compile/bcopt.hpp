@@ -14,20 +14,20 @@ struct BasicBlock {
     int block_no;
     int func_level;
     int start_index;
-    int fin_index;
-    vector<BasicBlock*> predeccesors;
+    int end_index;
     vector<BasicBlock*> successors;
     vector<BasicBlock*> call_targets;
-    BasicBlock(int bno = -1, int s = -1, int f = -1) : block_no(bno), start_index(s), fin_index(f), func_level(0) { }
+    BasicBlock(int bno = -1, int s = -1, int f = -1) : block_no(bno), start_index(s), end_index(f), func_level(0) { }
 };
 
 
 class ByteCodeOptimizer {
     private:
         bool loud;
-        set<int> leaders = {0};
         vector<BasicBlock> blocks;
+        vector<int> blockMap;
         list<BasicBlock*> rpo;
+        set<int> leaders = {0};
         vector<int> findBlockLeaders(vector<Instruction>& codepage) {
             for (int i = 0; i < codepage.size(); i++) {
                 switch (codepage[i].op) {
@@ -58,12 +58,16 @@ class ByteCodeOptimizer {
         void partitionBlocks(vector<Instruction>& codepage) {
             vector<int> leader_idx = findBlockLeaders(codepage);
             int funclev = 0;
+            blockMap.reserve(codepage.size());
             for (int i = 0; i < leader_idx.size()-1; i++) {
                 blocks.push_back({i, leader_idx[i], leader_idx[i+1]-1});
-                if (loud) {
-                    cout<<blocks.back().block_no<<": "<<blocks.back().start_index<<" - "<<blocks.back().fin_index<<", "<<funclev<<endl;
+                for (int j = leader_idx[i]; j <= leader_idx[i+1]-1; j++) {
+                    blockMap[j] = i;
                 }
-                for (int j = blocks.back().start_index; j <= blocks.back().fin_index; j++) {
+                if (loud) {
+                    cout<<blocks.back().block_no<<": "<<blocks.back().start_index<<" - "<<blocks.back().end_index<<", "<<funclev<<endl;
+                }
+                for (int j = blocks.back().start_index; j <= blocks.back().end_index; j++) {
                     switch (codepage[j].op) {
                         case defstruct:
                         case defun: funclev++; break;
@@ -77,31 +81,26 @@ class ByteCodeOptimizer {
             }
         }
         BasicBlock* findBlock(int target) {
-            for (int j = 0; j < blocks.size(); j++) {
-                if (target >= blocks[j].start_index && target <= blocks[j].fin_index) {
-                    return &blocks[j];                    
-                }
-            }
+           if (target >= blocks[blockMap[target]].start_index && target <= blocks[blockMap[target]].end_index)
+               return &blocks[blockMap[target]];
             return nullptr;
         }
         void addCallTarget(BasicBlock* from, BasicBlock* to) {
-            to->predeccesors.push_back(from);
             from->call_targets.push_back(to);
         }
         void linkBlocks(BasicBlock* from, BasicBlock* to) {
-            to->predeccesors.push_back(from);
             from->successors.push_back(to);
         }
         void addInterBlockEdges(vector<Instruction>& codepage, ScopingST& st) {
             for (int i = 0; i < blocks.size(); i++) {
-                switch (codepage[blocks[i].fin_index].op) {
+                switch (codepage[blocks[i].end_index].op) {
                     case halt:
                     case defstruct:
                     case endstruct:
                     case retval:
                     case retfun: break;
                     case brf:   {
-                        int target = codepage[blocks[i].fin_index].operand[0].asInt();
+                        int target = codepage[blocks[i].end_index].operand[0].asInt();
                         auto block = findBlock(target);
                         linkBlocks(&blocks[i], block);
                         if (i+1 < blocks.size()) {
@@ -109,7 +108,7 @@ class ByteCodeOptimizer {
                         }
                     } break;
                     case jump:  {
-                        int target = codepage[blocks[i].fin_index].operand[0].asInt();
+                        int target = codepage[blocks[i].end_index].operand[0].asInt();
                         auto block = findBlock(target);
                         linkBlocks(&blocks[i], block);
                     } break;
@@ -125,7 +124,7 @@ class ByteCodeOptimizer {
             BasicBlock* currObjDef = nullptr;
             int obj_ip = -1;
             for (int i = 0; i < blocks.size(); i++) {
-                for (int j = blocks[i].start_index; j <= blocks[i].fin_index; j++) {
+                for (int j = blocks[i].start_index; j <= blocks[i].end_index; j++) {
                     switch (codepage[j].op) {
                         case defstruct:
                             currObjDef = &blocks[i];
@@ -189,7 +188,7 @@ class ByteCodeOptimizer {
             }
             if (loud) {
                 for (int i = 0; i < d; i++) cout<<" ";
-                cout<<block->block_no<<" ("<<block->start_index<<" - "<<block->fin_index<<")"<<endl;
+                cout<<block->block_no<<" ("<<block->start_index<<" - "<<block->end_index<<")"<<endl;
             }
             rpo.push_front(block);
         }
@@ -222,7 +221,7 @@ class ByteCodeOptimizer {
                         }
                     }
                     int ns = reordered.size();
-                    for (int i = b->start_index; i <= b->fin_index; i++) {
+                    for (int i = b->start_index; i <= b->end_index; i++) {
                         idx_old_to_new[i] = reordered.size();
                         if (!isRemoveable(codepage, i)) {
                             reordered.push_back(codepage[i]);
@@ -230,7 +229,7 @@ class ByteCodeOptimizer {
                     }
                     new_leaders.insert(idx_old_to_new[b->start_index]);
                     if (loud) {
-                        cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->fin_index<<") -> (";
+                        cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->end_index<<") -> (";
                         cout<<ns<<" - "<<reordered.size()-1<<")"<<endl;
                     }
                 }

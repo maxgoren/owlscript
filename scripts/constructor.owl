@@ -1,11 +1,11 @@
 class Example {
     let info;
     let data;
-    def Example() {
-        this.info := "feds";
+    def setInfo(let x) {
+        this.info := x;
     }
-    def showInfo() {
-        println this.info;
+    def getInfo() {
+        return this.info;
     }
     def getData() {
         return this.data;

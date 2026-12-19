@@ -5,16 +5,15 @@ Token& Parser::current() {
     if (tpos < tokens.size() && tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
         advance();
     }
+    if (tpos >= tokens.size() || tokens[tpos].getSymbol() == TK_EOI) return haltToken;
     return tokens[tpos];
 }
 void Parser::advance() {
-    if (tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
+    if (tpos < tokens.size() && tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
         while (tpos < tokens.size() && tokens[tpos].getSymbol() != TK_CLOSE_COMMENT)
             tpos++;
     }
-    if (tpos < tokens.size())
-        tpos++;
-    
+    tpos++;    
 }
 
 int Parser::getNext(const int *table[], int state, int sym) {
@@ -98,6 +97,8 @@ astnode* Parser::cleanUpAndAccept() {
 }
 
 bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
+    if (curr_token == haltToken)
+        return false;
     stack<int> st_backup;
     stack<astnode*> semantic_backup;
     while (action == PARSE_ERR && !st.empty()) {
@@ -123,9 +124,6 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
         }
         advance();
         curr_token = current();
-        if (curr_token.getSymbol() != TK_EOI) {
-            return panicRecovery(curr_state, action, curr_token);
-        }
     }
     return action != PARSE_ERR;
 }
@@ -136,7 +134,7 @@ astnode* Parser::parse(vector<Token>& tok, CharBuffer* buff) {
     st.push(0);
     bool did_panic = false;
     bool is_parsing = true;
-    while (!st.empty()) {
+    while (!st.empty() && is_parsing) {
         Token curr_token = current();
         int curr_state = st.top();
         int action = getNext(actTab, curr_state, curr_token.getSymbol());

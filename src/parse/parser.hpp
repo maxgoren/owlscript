@@ -19,6 +19,7 @@ class Parser {
         stack<int> st;
         int tpos;
         vector<Token> tokens;
+        Token haltToken;
         bool debug_noise;
         Token& current();
         void advance();

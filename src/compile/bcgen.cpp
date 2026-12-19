@@ -133,7 +133,8 @@ void ByteCodeGenerator::restore() {
 
 void ByteCodeGenerator::printOperand(StackItem& operand) {
     switch (operand.type) {
-        case INTEGER: cout<<to_string(operand.intval); break;
+        case INTEGER:
+        case NUMBER: cout<<operand.toString(); break;
         default: cout<<"."; break;
     }
 }

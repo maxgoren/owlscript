@@ -73,6 +73,9 @@ class IndexedList {
             }
             return *this;
         }
+        int getIndex(int index) const {
+            return (fp+index) & (maxN-1);
+        }
         ~IndexedList() {
             delete [] data;
         }
@@ -83,10 +86,10 @@ class IndexedList {
             return count == 0;
         }
         StackItem& front() {
-            return data[fp];
+            return data[getIndex(0)];
         }
         StackItem& back() {
-            return data[bp];
+            return data[getIndex(count-1)];
         }
         StackItem pop_front() {
             auto ret = data[fp++];
@@ -113,10 +116,10 @@ class IndexedList {
             count++;
         }
         StackItem& at(int index) const {
-            return data[(fp+index) & (maxN-1)];
+            return data[getIndex(index)];
         }
         StackItem& operator[](int index) {
-            return data[(fp+index) & (maxN-1)];
+            return data[getIndex(index)];
         }
         IdxListIterator begin() {
             return IdxListIterator(this, 0);

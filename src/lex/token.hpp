@@ -23,6 +23,12 @@ class Token {
         void setColNum(int cn) { colNum = cn;}
         int line() { return lineNum; }
         int column() { return colNum; }
+        bool operator==(const Token& token) const {
+            return symbol == token.symbol && strval == token.strval;
+        }
+        bool operator!=(const Token& token) const {
+            return !(*this==token);
+        }
 };
 
 #endif

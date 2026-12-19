@@ -1,15 +1,17 @@
 fn insort(let a, let l, let r) {
-    let i := l+1;
+    let i := l;
+    let k := i;
     while (i < r) {
         let j := i;
         let v := a[j];
-        while (j > 1 && a[j - 1] > v) {
+        while (j > l && a[j - 1] > v) {
             a[j] := a[j-1];
             j := j - 1;
         }
         a[j] := v;
         i++;
     }
+    return a;
 }
 
 fn merge(let xs, let aux, let l, let m, let r) {
@@ -34,13 +36,13 @@ fn merge(let xs, let aux, let l, let m, let r) {
 }
 
 fn mergesortR(let xs, let aux, let l, let r) {
-    if (r - l <= 1) {
-        return xs;
+    if (r - l <= 11) {
+        return insort(xs, l, r);
     }
     let m := floor((l+r)/2);
-    mergesortR(xs, aux, l, m);
-    mergesortR(xs, aux, m, r);
-    merge(xs, aux, l, m, r);
+    xs := mergesortR(xs, aux, l, m);
+    xs := mergesortR(xs, aux, m, r);
+    return merge(xs, aux, l, m, r);
 }
 
 fn sort(let xs) {
