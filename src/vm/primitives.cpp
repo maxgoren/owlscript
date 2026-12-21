@@ -2,7 +2,8 @@
 #include <sstream>
 #include "../compile/scopingst.hpp"
 #include "primitives.hpp"
-#include "IndexedList.hpp"
+#include "ds/IndexedList.hpp"
+#include "ds/hashtable.hpp"
 #include "../vm/alloc.hpp"
 
 void installPrimitive(ScopingST* st, string name, int numArgs, PrimFunc func) {
@@ -229,4 +230,18 @@ StackItem writeFile(VM& vm, vector<StackItem> args) {
     fstream* fs = vm.getFile(fid);
     *fs << item.toString();
     return fid;
+}
+
+StackItem hashTableCreate(VM& vm, vector<StackItem> args) {
+    return StackItem(alloc.alloc(new HashTable(3)));
+}
+
+StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
+    auto table = args.back(); args.pop_back();
+    table.asObject()->asDict()->insert(args[args.size()-1], args[args.size()-2]);
+    return table;
+}
+
+StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
+    return args[1].asObject()->asDict()->find(args[0]).get().get();
 }

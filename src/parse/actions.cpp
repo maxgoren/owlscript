@@ -378,6 +378,43 @@ astnode* mkListCon(vector<astnode*>& reducing) {
     return reducing[0];
 }
 
+astnode* mkHashCon(vector<astnode*>& reducing) {
+    reducing[0]->kind = EXPRNODE;
+    reducing[0]->expr = HASHCON_EXPR;
+    if (reducing[2]->token.getString() == "Epsilon") {
+        delete reducing[1];
+        delete reducing[2];
+        delete reducing[3];
+        delete reducing[4];
+        reducing[0]->left = nullptr;
+        return reducing[0];
+    } else {
+        for (int i = 2; i < reducing.size()-2; i++) {
+            if (reducing[0]->left == nullptr) {
+                reducing[0]->left = reducing[2];
+            } else {
+                if (reducing[i]->token.getSymbol() != TK_COMMA) {
+                    astnode* itr = reducing[0]->left;
+                    while (itr->next != nullptr) itr = itr->next;
+                    itr->next = reducing[i];
+                } else {
+                    delete reducing[i];
+                }
+            }
+        }
+    }
+    delete reducing[2];
+    return reducing[0];
+}
+
+astnode* mkKVPair(vector<astnode*>& reducing) {
+    reducing[1]->kind = EXPRNODE;
+    reducing[1]->expr = KVPAIR_EXPR;
+    reducing[1]->left = reducing[0];
+    reducing[1]->right = reducing[2];
+    return reducing[1];
+}
+
 astnode* mkSetComp(vector<astnode*>& reducing) {
     astnode* nn = reducing[1];
     nn->kind = EXPRNODE;

@@ -53,6 +53,8 @@ class VM {
         void storeLocal(const Instruction& inst);
         void storeUpval(const Instruction& inst) ;
         void makeList(const Instruction& inst);
+        void makeSet(const Instruction& inst);
+        void insertSet(const Instruction& inst);
         void loadIndexed(const Instruction& inst);
         void storeIndexed(const Instruction& inst);
         void loadField(const Instruction& inst);

@@ -116,6 +116,14 @@ StackItem& ConstPool::fetchMethod(int indx, string objName) {
     return data[n];
 }
 
+StackItem& ConstPool::fetchBuiltIn(int indx) {
+    string name = data[indx].asObject()->toString();
+    if (builtins.find(name) != builtins.end()) {
+        return data[builtins[name]];
+    }
+    return data[n];
+}
+
 
 StackItem& ConstPool::get(int indx) {
     return data[indx];

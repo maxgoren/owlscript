@@ -22,6 +22,8 @@ astnode* 	 mkLambda(vector<astnode*>& reducing);
 astnode* 	 mkLet(vector<astnode*>& reducing);
 astnode* 	 mkList(vector<astnode*>& reducing);
 astnode* 	 mkListCon(vector<astnode*>& reducing);
+astnode* 	 mkHashCon(vector<astnode*>& reducing);
+astnode*     mkKVPair(vector<astnode*>& reducing);
 astnode* 	 mkListOp(vector<astnode*>& reducing);
 astnode* 	 mkNum(vector<astnode*>& reducing);
 astnode* 	 mkOf(vector<astnode*>& reducing); 

@@ -1,6 +1,6 @@
 #ifndef IndexedList_hpp
 #define IndexedList_hpp
-#include "stackitem.hpp"
+#include "../stackitem.hpp"
 
 class IndexedList;
 
@@ -46,6 +46,9 @@ class IndexedList {
             fp = 1;
             bp = count+1;
         }
+        int getIndex(int index) const {
+            return (fp+index) & (maxN-1);
+        }
         void init() {
             maxN = 4;
             data = new StackItem[maxN];
@@ -72,9 +75,6 @@ class IndexedList {
                 }
             }
             return *this;
-        }
-        int getIndex(int index) const {
-            return (fp+index) & (maxN-1);
         }
         ~IndexedList() {
             delete [] data;

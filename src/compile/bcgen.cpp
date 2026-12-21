@@ -1,6 +1,6 @@
 #include "bcgen.hpp"
 #include "bcopt.hpp"
-#include "../vm/IndexedList.hpp"
+#include "../vm/ds/IndexedList.hpp"
 
 ByteCodeGenerator::ByteCodeGenerator(bool debug, ConstPool* constPool) {
     code = vector<Instruction>(1024, Instruction(halt, 0));
@@ -91,8 +91,10 @@ void ByteCodeGenerator::genExpression(astnode* n, bool needLvalue) {
         case LAMBDA_EXPR:    { emitLambda(n);         } break;
         case FUNC_EXPR:      { emitFunctionCall(n);   } break;
         case LISTCON_EXPR:   { emitListConstructor(n); } break;
+        case HASHCON_EXPR:   { emitHashTableConstructor(n); } break;
         case SUBSCRIPT_EXPR: { emitListAccess(n, needLvalue); } break;
         case FIELD_EXPR:     { emitFieldAccess(n, needLvalue); } break;
+        case KVPAIR_EXPR:    { genExpression(n->left, needLvalue); genExpression(n->right, needLvalue); }; break;
         case LIST_EXPR:      { emitListOperation(n); } break;
         case BLESS_EXPR:     { emitBlessExpr(n); } break;
         case RANGE_EXPR:     { emitRangeExpr(n); } break;

@@ -3,7 +3,7 @@
 #include "constpool.hpp"
 #include "stackitem.hpp"
 #include "instruction.hpp"
-#include "IndexedList.hpp"
+#include "ds/IndexedList.hpp"
 #include <vector>
 using namespace std;
 const int MAX_FAST_STACK = 65536;
@@ -58,9 +58,11 @@ class GarbageCollector {
         void markConstPool(ConstPool* constPool);
         void markRoots(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool);
         unsigned long GC_LIMIT;
+        unsigned long run_count;
     public:
         GarbageCollector();
         bool ready();
+        int runCount();
         void run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool);
 };
 

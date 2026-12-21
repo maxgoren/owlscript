@@ -321,3 +321,13 @@ void ByteCodeGenerator::emitListConstructor(astnode* n) {
         }
     }
 }
+
+void ByteCodeGenerator::emitHashTableConstructor(astnode* n) {
+    emit(Instruction(mkdict));
+    if (n->left != nullptr) {
+        for (astnode* it = n->left; it != nullptr; it = it->next) {
+            genExpression(it, false);
+            emit(Instruction(dict_fast_insert));
+        }
+    }
+}

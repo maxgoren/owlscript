@@ -1,14 +1,13 @@
 #ifndef scopingst_hpp
 #define scopingst_hpp
 #include <iostream>
-#include <cinttypes>
 #include "../vm/stackitem.hpp"
 #include "../vm/constpool.hpp"
 #include "../vm/callframe.hpp"
 #include "../vm/closure.hpp"
 using namespace std;
 
-const unsigned int MAX_LOCALS = 255;
+const int TABLE_SIZE = 211;
 
 class BlockScope;
 
@@ -42,6 +41,7 @@ struct SymbolTableEntry {
         lineNum = e.lineNum;
         isReady = e.isReady;
         scope = e.scope;
+        next = e.next;
     }
     SymbolTableEntry& operator=(const SymbolTableEntry& e) {
         if (this != &e) {
@@ -53,6 +53,7 @@ struct SymbolTableEntry {
             lineNum = e.lineNum;
             isReady = e.isReady;
             scope = e.scope;
+            next = e.next;
         }
         return *this;
     }
@@ -81,7 +82,7 @@ class BlockScopeIterator {
 class BlockScope {
     private:
         friend class ScopingST;
-        SymbolTableEntry data[MAX_LOCALS];
+        SymbolTableEntry data[TABLE_SIZE];
         int n;
         BlockScope* enclosingScope;
         SymbolTableEntry* ins_ord_head;
@@ -89,9 +90,9 @@ class BlockScope {
         SymbolTableEntry nfSentinel;
         bool is_class;
         string scope_name;
-        uint32_t probe_slot(uint32_t idx);
     public:
         BlockScope(BlockScope* parent, string name);
+        ~BlockScope();
         int size();
         void insert(string name, SymbolTableEntry st);
         SymbolTableEntry& find(string name);

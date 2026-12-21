@@ -59,9 +59,9 @@ vector<astnode*> Parser::removeFromStack(int numSym) {
 }
 
 void Parser::doReduce(int next) {
-   if (debug_noise)
-        cout<<"REDUCE "<<endl;
     Production X = prod[abs(next)];
+    if (debug_noise)
+        cout<<"REDUCE "<<nonTermAsStr[X.lhs-DOLLARACCEPT]<<endl;
     vector<astnode*> tmp = removeFromStack(X.rhs.size());
     if (!X.actsym.empty()) {
         if (debug_noise) cout<<"And do: "<<X.actsym<<endl;
@@ -78,6 +78,7 @@ void Parser::doReduce(int next) {
     int ns = getNext(goTab, st.top(), X.lhs);
     if (ns != PARSE_ERR) {
         st.push(goTab[st.top()][ns]);
+
     }
 }
 
@@ -140,7 +141,7 @@ astnode* Parser::parse(vector<Token>& tok, CharBuffer* buff) {
         int action = getNext(actTab, curr_state, curr_token.getSymbol());
         if (action == PARSE_ERR) {
             cout<<"Syntax error at line "<<curr_token.line()<<":"<<curr_token.column()<<" - "<<curr_token.getString()<<endl;
-            cout<<"\t '"<<((FileStringBuffer*)buff)->getLine(curr_token.line())<<"'"<<endl;
+            cout<<"\t '"<<buff->getLine()<<"'"<<endl;
             is_parsing = panicRecovery(curr_state, action, curr_token);
             did_panic = true;
         } else {

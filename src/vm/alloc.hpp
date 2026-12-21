@@ -2,6 +2,7 @@
 #define alloc_hpp
 #include "callframe.hpp"
 #include "heapitem.hpp"
+#include "ds/hashtable.hpp"
 using namespace std;
 
 class GCAllocator {
@@ -34,11 +35,16 @@ class GCAllocator {
     public:
         GCAllocator() {
             live_count = 0;
-            free_ar_count = 0;
+            free_ar_count = 137;
             item_free_count = 0;
             live_items = nullptr;
             item_free_list = nullptr;
             ar_free_list = nullptr;
+            for (int i = 0; i < free_ar_count; i++) {
+                ActivationRecord* t = new ActivationRecord();
+                t->next = ar_free_list;
+                ar_free_list = t;
+            }
         }
         ~GCAllocator() {
             int l = 0, f = 0, fa = 0;
@@ -65,6 +71,7 @@ class GCAllocator {
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 delete m;
             }
+            cout<<" [GC] Final Sweep: "<<l<<" live items freed, and "<<fa+f<<" free list items."<<endl;
         }
         void recycle(ActivationRecord* ar) {
             if (ar == nullptr)
@@ -107,6 +114,12 @@ class GCAllocator {
                         item->list = nullptr;
                     }
                 } break;
+                case HASH: {
+                    if (item->dict) {
+                        delete item->dict;
+                        item->dict = nullptr;
+                    }
+                };
                 case CLOSURE: {
                     freeClosure(item->closure);
                     item->closure = nullptr;
@@ -138,7 +151,7 @@ class GCAllocator {
         }
         ActivationRecord* alloc(int numLocals, int cpidx, int returnAddr, ActivationRecord* calling, ActivationRecord* defining) {
             ActivationRecord* ar = nullptr;
-            if (free_ar_count > 0 && ar_free_list != nullptr) {
+            if (ar_free_list != nullptr) {
                 ar = ar_free_list;
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 free_ar_count--;
@@ -194,6 +207,12 @@ class GCAllocator {
             GCItem* x = next();
             x->type = CLASS;
             x->object = l;
+            return x;
+        }
+        GCItem* alloc(HashTable* l) {
+            GCItem* x = next();
+            x->type = HASH;
+            x->dict = l;
             return x;
         }
         GCObject* getLiveItems() {

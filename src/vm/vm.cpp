@@ -2,6 +2,7 @@
 #include "vm.hpp"
 #include "../compile/scopingst.hpp"
 #include "../vm/alloc.hpp"
+#include "../vm/ds/hashtable.hpp"
 
 void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
@@ -45,6 +46,8 @@ ConstPool* VM::getConstPool() {
 }
 
 void VM::run(const vector<Instruction>& cp, int verbosity) {
+    if (cp.size() < 2)
+        return;
     init(cp, verbosity);
     while (running) {
         if (sp+1 == MAX_OP_STACK) {
@@ -149,9 +152,6 @@ void VM::closeOver(const Instruction& inst) {
 
 void VM::openBlock(const Instruction& inst) {
     callstk = alloc.alloc(25, BLOCK_CPIDX, ip, callstk, callstk);
-    if (collector.ready()) {
-        collector.run(callstk, opstk, sp, &constPool);
-    }
 }
 
 void VM::closeBlock() {
@@ -236,7 +236,7 @@ void VM::invokeMethod(const Instruction& inst) {
         push(item);
         if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
             Closure* close = pop().asObject()->closure;
-            callstk = alloc.alloc(10, inst.operand[0].asInt(), ip, callstk, close->env);
+            callstk = alloc.alloc(numArgs, inst.operand[0].asInt(), ip, callstk, close->env);
             if (collector.ready()) {
                 collector.run(callstk, opstk, sp, &constPool);
             }
@@ -261,6 +261,18 @@ void VM::invokeMethod(const Instruction& inst) {
             popList();
         } else if (fieldPart == "empty") {
             listEmpty();
+        }
+    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASH) {
+        StackItem item = constPool.fetchBuiltIn(idx);
+        if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+            PrimFunc fn = item.asObject()->asBuiltin()->func;
+            vector<StackItem> args;
+            for (int i = numArgs; i >= 0; i--) {
+                args.push_back(pop());
+            }
+            push(fn(*this, args));
+            pop();
+            return;
         }
     } else if (top(numArgs-1).type == OBJECT && top(numArgs-1).asObject()->type == STRING) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
@@ -338,8 +350,18 @@ void VM::makeList(const Instruction& inst) {
     }
 }
 
+void VM::makeSet(const Instruction& inst) {
+    push(alloc.alloc(new HashTable(5)));
+}
+
+void VM::insertSet(const Instruction& inst) {
+    top(2).asObject()->asDict()->insert(top(1), top(0));
+    pop();
+    pop();
+}
+
 void VM::loadIndexed(const Instruction& inst) {
-    if (top(1).type == OBJECT && top(0).type == NUMBER) {
+    if (top(1).type == OBJECT) {
         switch (top(1).asObject()->type) {
             case LIST: {
                 int idx = (int)pop().asDouble();
@@ -348,9 +370,8 @@ void VM::loadIndexed(const Instruction& inst) {
                     return;   
                 }
                 top() = (top().asObject()->asList()->at(idx)); 
-                return;
             } break;
-            case STRING: 
+            case STRING: {
                 char c = top(1).asObject()->strval->at(top(0).asDouble());
                 string str;
                 str.push_back(c);
@@ -361,7 +382,12 @@ void VM::loadIndexed(const Instruction& inst) {
                     idx = constPool.insert(alloc.alloc(new string(str)));
                 }
                 top(1) = (constPool.get(idx)); pop(); 
-                return;
+            } break;
+            case  HASH: {
+                auto key = pop();
+                auto dict = pop().asObject()->asDict();
+                push(dict->find(key).get().get());
+            } break;
         }
     }
 }
@@ -371,6 +397,11 @@ void VM::storeIndexed(const Instruction& inst) {
         top(1).asObject()->asList()->at(top(0).asDouble()) = top(2); 
         pop();
         top(1) = top();
+        pop();
+    } else if (top(1).type == OBJECT && top(1).asObject()->type == HASH) {
+        top(1).asObject()->asDict()->insert(top(0), top(2));
+        pop();
+        pop();
         pop();
     }
 }
@@ -599,6 +630,7 @@ void VM::sqrtvalue() {
 
 void VM::execute(const Instruction& inst) {
     switch (inst.op) {
+        case dict_fast_insert: { insertSet(inst); } break;
         case list_append: { appendList(); } break;
         case list_push:   { pushList(); } break;
         case list_pop:  { popList(); } break;
@@ -630,6 +662,7 @@ void VM::execute(const Instruction& inst) {
         case ldaddr:    { loadAddress(inst); } break;
         case mkclosure: { closeOver(inst); } break;
         case mkstruct:  { instantiate(inst); } break;
+        case mkdict:    { makeSet(inst); } break;
         case mklist:    { makeList(inst); } break;
         case mkrange:   { makeRange(); } break;
         case ldrand:    { randNumber(inst); } break;

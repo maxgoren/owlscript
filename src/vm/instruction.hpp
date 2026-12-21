@@ -16,13 +16,13 @@ enum VMInstruction {
     binop, unop, defun, retfun, mkclosure, invoke_method,
     defstruct,endstruct, mkstruct, popstack, mkrange,
     mklist, list_append, list_push, list_len,
-    list_pop, mkset, print, newline, nop, halt
+    list_pop, mkdict, dict_fast_insert, print, newline, nop, halt
 };
 
 static const string instrStr[] = { "ldrand", "ldconst", "ldfield", "ldidx", "ldglobal", "ldlocal", "ldupval", "ldaddr", 
                      "stglobal", "stlocal", "stupval", "stfield", "stidx", "dup", "tcall", "call", "retval", "entblk", "retblk", "fopen", "fclose",
                      "jump", "brf", "incr", "decr","inclocal", "incglobal", "incupval", "declocal", "decglobal", "decupval", "floorval","sqrtval","toint", "binop", "unop","defun", "retfun", "mkclosure", "invoke", "defstruct", "endstruct", "mkstruct", 
-                     "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkset", "print", "newline", "nop", "halt"};
+                     "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkdict", "dict_fast_insert", "print", "newline", "nop", "halt"};
 
 enum VMOperators {
     VM_ADD = 1, VM_SUB = 2, VM_MUL = 3, VM_DIV = 4, 

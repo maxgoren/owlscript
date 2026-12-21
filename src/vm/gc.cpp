@@ -1,15 +1,20 @@
-#include <algorithm>
 #include <unordered_map>
 #include "gc.hpp"
+#include "ds/hashtable.hpp"
 #include "../vm/alloc.hpp"
-unsigned const long AVG_OBJECT_SIZE = (sizeof(ActivationRecord)+sizeof(GCItem));
-unsigned const long GC_MIN_BYTES = 97337 * AVG_OBJECT_SIZE;
+unsigned const long AR_SIZE = sizeof(ActivationRecord);
+unsigned const long ITEM_SIZE = sizeof(GCItem);
+unsigned const long GC_MIN_BYTES = (32256 * ITEM_SIZE) + (65536 * AR_SIZE);
 GarbageCollector::GarbageCollector() {
     GC_LIMIT = GC_MIN_BYTES;
 }
 
 bool GarbageCollector::ready() {
-    return alloc.ready() && ((alloc.getHeapSize()*AVG_OBJECT_SIZE) > GC_LIMIT);
+    return ((alloc.getHeapSize()*(AR_SIZE/ITEM_SIZE)) > GC_LIMIT);
+}
+
+int GarbageCollector::runCount() {
+    return run_count;
 }
 
 void GarbageCollector::run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool) {
@@ -26,6 +31,17 @@ void GarbageCollector::markObjects() {
                         if (it.type == OBJECT && it.objval != nullptr && it.objval->marked == WHITE) {
                             it.objval->marked = GREY;
                             fq.push(it.objval);
+                        }
+                    }
+                } else if (curr->type == HASH && curr->object != nullptr) {
+                    for (auto it = curr->asDict()->iter(); !it.done(); it.next()) {
+                        if (it.get().getKey().type == OBJECT && it.get().getKey().objval->marked == WHITE) {
+                            it.get().getKey().objval->marked = GREY;
+                            fq.push(it.get().getKey().objval);
+                        }
+                        if (it.get().get().type == OBJECT && it.get().get().objval->marked == WHITE) {
+                            it.get().get().objval->marked = GREY;
+                            fq.push(it.get().get().objval);
                         }
                     }
                 } else if (curr->type == CLASS && curr->object != nullptr) {
@@ -65,7 +81,7 @@ void GarbageCollector::markObjects() {
 
 void GarbageCollector::sweep() {
     GCObject nextGen;
-    int frd = 0, ltn = 0;
+    int frd = 0, ltn_ar = 0, ltn = 0;
     GCObject* thisGen = alloc.getLiveItems();
     unordered_map<int, int> genCnt;
     while (thisGen != nullptr) {
@@ -78,6 +94,7 @@ void GarbageCollector::sweep() {
             if (nextGen.next != nullptr && nextGen.next->kind == AR) nextGen.next->prev = it;
             nextGen.next = it;
             ltn++;
+            ltn_ar += (it->kind == AR);
         } else if (it != nullptr) {
             switch (it->kind) {
                 case AR:   alloc.recycle((ActivationRecord*)it); break;
@@ -89,8 +106,10 @@ void GarbageCollector::sweep() {
         }
     } 
     alloc.setLiveItems(nextGen.next, ltn);
-    const unsigned long a = 2*((ltn)*AVG_OBJECT_SIZE);
-    GC_LIMIT = a < GC_MIN_BYTES ? GC_MIN_BYTES:a;
+    const unsigned long a = (((ltn_ar*AR_SIZE)+((ltn-ltn_ar)*ITEM_SIZE)));
+    GC_LIMIT = std::max(GC_MIN_BYTES, 2*a);
+    cout<<" [GC] "<<frd<<" items freed, "<<ltn<<" still reachable with "<<ltn_ar<<" of them AR's"<<endl;
+    run_count++;
 }
 
 void GarbageCollector::markOpStack(StackItem ops[], int sp) {

@@ -1,0 +1,10 @@
+let dx := [{ "damn" : "playa" }];
+dx.add("ok", "computer");
+dx.add("flee", "farms");
+println dx;
+dx.add("yagota", "berieve");
+dx.add("heep","heep");
+dx.add("uncle", "mickous");
+println dx["ok"];
+dx["yagota"] := "its your turn booboo";
+println dx["yagota"];

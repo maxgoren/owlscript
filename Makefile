@@ -9,6 +9,7 @@ owlscript:
 	g++ --std=c++17 -c -O2 src/compile/compile_stmt.cpp
 	g++ --std=c++17 -c -O2 src/compile/compile_load_store.cpp
 	g++ --std=c++17 -c -O2 src/compile/scopingst.cpp
+	g++ --std=c++17 -c -O2 src/vm/ds/IndexedList.cpp
 	g++ --std=c++17 -c -O2 src/vm/primitives.cpp
 	g++ --std=c++17 -c -O2 src/vm/callframe.cpp
 	g++ --std=c++17 -c -O2 src/vm/closure.cpp
@@ -16,9 +17,11 @@ owlscript:
 	g++ --std=c++17 -c -O2 src/vm/gc.cpp
 	g++ --std=c++17 -c -O2 src/vm/heapitem.cpp
 	g++ --std=c++17 -c -O2 src/vm/stackitem.cpp
-	g++ --std=c++17 -c -O2 src/vm/IndexedList.cpp
+	g++ --std=c++17 -c -O2 src/vm/ds/hashtable.cpp
+	g++ --std=c++17 -c -O2 src/vm/ds/IndexedList.cpp
 	g++ --std=c++17 -c -O2 src/vm/vm.cpp
 	g++ --std=c++17 -c -O2 src/vm/regex/regex.cpp
+	g++ --std=c++17 -c -O2 src/util/stringhash.cpp
 	g++ --std=c++17 -c -O2 src/owlscript.cpp
 	g++ *.o -o owlscript
 
@@ -33,6 +36,9 @@ debug:
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/compile_stmt.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/compile_load_store.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/scopingst.cpp
+	g++ -fsanitize=address -g --std=c++17 -c src/util/stringhash.cpp
+	g++ -fsanitize=address -g --std=c++17 -c src/vm/ds/IndexedList.cpp
+	g++ -fsanitize=address -g --std=c++17 -c src/vm/ds/hashtable.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/primitives.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/callframe.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/closure.cpp
@@ -40,7 +46,6 @@ debug:
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/gc.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/heapitem.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/stackitem.cpp
-	g++ -fsanitize=address -g --std=c++17 -c src/vm/IndexedList.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/vm.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/regex/regex.cpp
 	g++ -fsanitize=address -g -std=c++17 -c src/owlscript.cpp

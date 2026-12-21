@@ -1,11 +1,12 @@
 import redblacktree;
 
-let tree := nil;
-let cmp := &(let m, let n) -> { (m < n); };
-let cnt := 0;
-while (cnt < 1320) {
-    tree := rb_insert(tree, random(4256), cmp);
-    cnt++;
+def main() {
+    let tree := nil;
+    let cmp := &(let m, let n) -> { (m < n); };
+    let cnt := 0;
+    while (cnt < 31320) {
+        tree := rb_insert(tree, random(43256), cmp);
+        cnt++;
+    }
+    println "Inserting " + rb_size(tree) + " items to RB Tree. Is RB Valid? " + isRedBlack(tree);
 }
-println "Inserting " + rb_size(tree) + " items to RB Tree. Is RB Valid? " + isRedBlack(tree);
-rb_sort(tree);

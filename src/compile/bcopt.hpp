@@ -61,9 +61,6 @@ class ByteCodeOptimizer {
             blockMap.reserve(codepage.size());
             for (int i = 0; i < leader_idx.size()-1; i++) {
                 blocks.push_back({i, leader_idx[i], leader_idx[i+1]-1});
-                for (int j = leader_idx[i]; j <= leader_idx[i+1]-1; j++) {
-                    blockMap[j] = i;
-                }
                 if (loud) {
                     cout<<blocks.back().block_no<<": "<<blocks.back().start_index<<" - "<<blocks.back().end_index<<", "<<funclev<<endl;
                 }
@@ -283,15 +280,11 @@ class ByteCodeOptimizer {
                     si = inclocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == incr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = incglobal;
-                //} else if (i+2 < reordered.size() && reordered[i].op == ldupval && reordered[i+1].op == incr && reordered[i+2].op == stupval && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
-                //    si = incupval;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldlocal && reordered[i+1].op == decr && reordered[i+2].op == stlocal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = declocal;
                 } else if (i+2 < reordered.size() && reordered[i].op == ldglobal && reordered[i+1].op == decr && reordered[i+2].op == stglobal && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
                     si = decglobal;
-                } //else if (i+2 < reordered.size() && reordered[i].op == ldupval && reordered[i+1].op == decr && reordered[i+2].op == stupval && reordered[i].operand[0].asInt() == reordered[i+2].operand[0].asInt()) {
-                  //  si = decupval;
-                //}
+                } 
                 if (si != nop) {
                     reordered[i].op = si;
                     reordered[i+1].op = nop;
@@ -378,8 +371,8 @@ class ByteCodeOptimizer {
                 removeNopsAndRenumber(reordered, st, final_order);
             }
         }
-        void retargetConstPoolObjects(ConstPool* cp, vector<int>& idx_old_to_new, vector<int>& final) {
-            for (int i = 0; i < cp->size(); i++) {
+        void retargetConstPoolObjects(ConstPool* cp, const vector<int>& idx_old_to_new, const vector<int>& final) {
+            for (int i = 1; i <= cp->size(); i++) {
                 if (cp->get(i).type == OBJECT) {
                     if (cp->get(i).asObject()->type == CLOSURE) {
                         cp->get(i).asObject()->asClosure()->func.start_ip = final[idx_old_to_new[cp->get(i).asObject()->asClosure()->func.start_ip]];

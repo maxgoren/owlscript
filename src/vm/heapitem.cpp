@@ -1,6 +1,7 @@
 #include "heapitem.hpp"
 #include "stackitem.hpp"
-#include "IndexedList.hpp"
+#include "ds/IndexedList.hpp"
+#include "ds/hashtable.hpp"
 #include "../compile/scopingst.hpp"
 string listToString(IndexedList* list) {
     string str = "[";
@@ -26,10 +27,10 @@ string classToString(ClassObject* obj) {
 }
 
 
-string dictToString(unordered_map<string,StackItem>* dict) {
+string dictToString(HashTable* dict) {
     string ret = "{\n";
-    for (auto m : *dict) {
-        ret += "\t\"" + m.first + "\": " + m.second.toString() + "\n";
+    for (auto m = dict->iter(); !m.done(); m.next()) {
+        ret += "\t\"" + m.get().getKey().toString() + "\": " + m.get().get().toString() + "\n";
     }
     ret += "}\n";
     return ret;

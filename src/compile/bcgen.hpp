@@ -42,6 +42,7 @@ class  ByteCodeGenerator {
         void emitBuiltInExpr(astnode* n);
         void emitFunctionCall(astnode* n);
         void emitListConstructor(astnode* n);
+        void emitHashTableConstructor(astnode* n);
         void emitRangeExpr(astnode* n);
         void emitBlock(astnode* n);
         void emitClassDef(astnode* n);

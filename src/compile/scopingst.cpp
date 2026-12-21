@@ -1,7 +1,7 @@
 #include "scopingst.hpp"
 #include "../vm/alloc.hpp"
+#include "../util/stringhash.hpp"
 #include <unordered_set>
-#include <cinttypes>
 using namespace std;
 
 BlockScopeIterator::BlockScopeIterator(SymbolTableEntry* s) {
@@ -25,26 +25,22 @@ BlockScope::BlockScope(BlockScope* parent = nullptr, string scopeName = "") {
     ins_ord_head = nullptr;
     ins_ord_tail = nullptr;
 }
+
+BlockScope::~BlockScope() {
+
+}
+
 int BlockScope::size() {
     return n;
 }
 
-uint32_t hashname(const string& name) {
-    uint32_t h = 5381;
-    for (unsigned char c : name) {
-        h = (h << 27) | (h >> 5);
-        h ^= c;
-    }
-    h ^= (h >> 16);
-    h *= 0x31337421;
-    h ^= (h >> 13);
-    return (h * (uint64_t)MAX_LOCALS) >> 32;
-}
-
-
 void BlockScope::insert(string name, SymbolTableEntry st) {
-    int idx = hashname(name) % MAX_LOCALS;
-    while (data[idx].type != NONE) idx = (idx+1) % MAX_LOCALS;
+    if (n >= TABLE_SIZE) {
+        cout<<"Error: scope full."<<endl;
+    }
+
+    int idx = stringhash(name, TABLE_SIZE);
+    while (data[idx].type != NONE) idx = (idx+1) % TABLE_SIZE;
     data[idx] = st;
     n++;
     if (ins_ord_head == nullptr) {
@@ -55,8 +51,8 @@ void BlockScope::insert(string name, SymbolTableEntry st) {
     ins_ord_tail = &data[idx];
 }
 SymbolTableEntry& BlockScope::find(string name) {
-    int idx = hashname(name) % MAX_LOCALS;
-    while (data[idx].type != NONE && data[idx].name != name) idx = (idx+1) % MAX_LOCALS;
+    int idx = stringhash(name, TABLE_SIZE);
+    while (data[idx].type != NONE && data[idx].name != name) idx = (idx+1) % TABLE_SIZE;
     return data[idx].name == name ? data[idx]:nfSentinel;
 }
 SymbolTableEntry& BlockScope::end() {
@@ -266,9 +262,8 @@ int ScopingST::depth(BlockScope* s) {
 void ScopingST::printST(BlockScope* s, int d) {
     if (s == nullptr)
         return;
-    auto x = s;
-    for (int i = 0; i < MAX_LOCALS; i++) {
-        auto m = x->data[i];
+    for (auto it = s->iter(); !it.done(); it.next()) {
+        auto m = it.get();
         if (m.type != NONE) {
             for (int i = 0; i < d; i++) cout<<"  ";
             cout<<m.name<<":  addr: "<<m.addr<<", depth: "<<m.depth<<endl;

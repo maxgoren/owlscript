@@ -15,6 +15,7 @@ class CharBuffer {
         virtual char get() = 0;
         virtual int markStart() = 0;
         virtual string sliceFromStart(int matchlen) = 0;
+        virtual string getLine() = 0;
         virtual int lineNo() = 0;
 };
 
@@ -62,6 +63,9 @@ class StringBuffer : public CharBuffer {
         char get() {
             if (buff[spos] == '\n') ln++;
             return buff[spos];
+        }
+        string getLine() {
+            return buff;
         }
         bool done() {
             return spos >= buff.size();
@@ -172,6 +176,9 @@ class FileStringBuffer : public CharBuffer {
         }
         bool readFile(string fname) {
             return read(fname);
+        }
+        string getLine() {
+            return line_pos < lines.size() ? lines[line_pos]:"(fin)";
         }
         string getLine(int lno) {
             if (lines.size() < 2)

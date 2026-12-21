@@ -39,16 +39,20 @@ void ByteCodeGenerator::emitClassDef(astnode* n) {
     restore();
 }
 
-void ByteCodeGenerator::emitLet(astnode* n) {
-    markVariablesAsReadyToUse(n->left);
-    switch (n->left->expr) {
-        case BIN_EXPR:{
-            emitBinaryOperator(n->left); 
-        } break;
-        case ID_EXPR: {
-            genCode(n->left, true);
-        } break;
-    }  
+void ByteCodeGenerator::emitLet(astnode* x) {
+    astnode* n = x->left;
+    while (n != nullptr) {
+        markVariablesAsReadyToUse(n);
+        switch (n->expr) {
+            case BIN_EXPR:{
+                emitBinaryOperator(n); 
+            } break;
+            case ID_EXPR: {
+                genCode(n, true);
+            } break;
+        }
+        n = n->next;
+    }
 }
 
 void ByteCodeGenerator::emitIterator(astnode* n, int IDX, int SEQ) {
