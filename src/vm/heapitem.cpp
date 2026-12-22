@@ -30,7 +30,7 @@ string classToString(ClassObject* obj) {
 string dictToString(HashTable* dict) {
     string ret = "{\n";
     for (auto m = dict->iter(); !m.done(); m.next()) {
-        if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASH) {
+        if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASHMAP) {
             ret += "\t\"" + m.get().getKey().toString() + "\": " + m.get().get().toString() + "\n"; 
         }
     }

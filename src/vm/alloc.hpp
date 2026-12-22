@@ -114,7 +114,7 @@ class GCAllocator {
                         item->list = nullptr;
                     }
                 } break;
-                case HASH: {
+                case HASHMAP: {
                     if (item->dict) {
                         delete item->dict;
                         item->dict = nullptr;
@@ -211,7 +211,7 @@ class GCAllocator {
         }
         GCItem* alloc(HashTable* l) {
             GCItem* x = next();
-            x->type = HASH;
+            x->type = HASHMAP;
             x->dict = l;
             return x;
         }

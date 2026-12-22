@@ -42,21 +42,6 @@ class HashTableIterator {
                 } while (tpos < fpos && (tableptr+tpos)->empty());
             }
         }
-        HTItem& operator*();
-        HashTableIterator operator++() {
-            next();
-            return *this;
-        }
-        HashTableIterator operator++(int) {
-            ++*this;
-            return *this;
-        }
-        bool operator==(const HashTableIterator& it) const {
-            return tableptr == it.tableptr;
-        }
-        bool operator!=(const HashTableIterator& it) const {
-            return !(*this == it);
-        }
 };
 
 class HashTable {
@@ -74,9 +59,10 @@ class HashTable {
         HashTable& operator=(const HashTable& ht);
         bool empty();
         int size();
-        void insert(StackItem& item);
-        void insert(StackItem& key, StackItem& item);
-        HTItem search(StackItem item);
+        bool contains(StackItem& key);
+        void put(StackItem& item);
+        void put(StackItem& key, StackItem& item);
+        HTItem get(StackItem item);
         void erase(StackItem item);
         HashTableIterator iter();
 };

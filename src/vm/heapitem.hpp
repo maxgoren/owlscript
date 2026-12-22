@@ -5,10 +5,10 @@
 using namespace std;
 
 enum HeapItemType {
-    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, HASH, CLASS, NILPTR
+    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, HASHMAP, CLASS, NILPTR
 };
 
-static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "hash", "class", "nilptr"};
+static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "hashmap", "class", "nilptr"};
 
 struct StackItem;
 struct ClassObject;
@@ -40,7 +40,7 @@ struct GCItem : GCObject {
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
     GCItem(IndexedList* l) : GCObject(ITEM), type(LIST), list(l) { }
-    GCItem(HashTable* ht) : GCObject(ITEM), type(HASH), dict(ht) { }
+    GCItem(HashTable* ht) : GCObject(ITEM), type(HASHMAP), dict(ht) { }
     GCItem(Closure* c) : GCObject(ITEM), type(CLOSURE), closure(c) { }
     GCItem(ClassObject* o) : GCObject(ITEM), type(CLASS), object(o) { } 
     GCItem(Primitive* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
@@ -53,7 +53,7 @@ struct GCItem : GCObject {
             case LIST: list = si.list; break;
             case CLASS: object = si.object; break;
             case BUILTIN: nativefn = si.nativefn; break;
-            case HASH: dict = si.dict; break;
+            case HASHMAP: dict = si.dict; break;
         }
         type = si.type;
         kind = si.kind;
@@ -67,7 +67,7 @@ struct GCItem : GCObject {
                 case LIST: list = si.list; break;
                 case CLASS: object = si.object; break;
                 case BUILTIN: nativefn = si.nativefn; break;
-                case HASH: dict = si.dict; break;
+                case HASHMAP: dict = si.dict; break;
             }
             type = si.type;
             kind = si.kind;
@@ -82,7 +82,7 @@ struct GCItem : GCObject {
             case BUILTIN: return nativeFuncToString(nativefn);
             case LIST: return listToString(list);
             case CLASS: return "(class)" + classToString(object);
-            case HASH: return dictToString(dict);
+            case HASHMAP: return dictToString(dict);
         }
         return "(nil)";
     }
@@ -110,6 +110,7 @@ struct GCItem : GCObject {
             case CLASS: return object == rhs->object;
             case CLOSURE: return closure == rhs->closure;
             case BUILTIN: return nativefn == rhs->nativefn;
+            
          }
         return false;
     }

@@ -36,9 +36,6 @@ HTItem& HashTableIterator::get() {
     return *(tableptr+tpos); 
 }
 
-HTItem& HashTableIterator::operator*() {
-    return *(tableptr+tpos);
-}
 
 void HashTable::init(int sz) {
     n = 0;
@@ -55,7 +52,7 @@ HashTable::HashTable(const HashTable& ht) {
     while (!it.done()) {
         StackItem key = it.get().getKey();
         StackItem val = it.get().get();
-        insert(key, val);
+        put(key, val);
         it.next();
     }
 }
@@ -74,7 +71,7 @@ HashTable& HashTable::operator=(const HashTable& ht) {
     while (!it.done()) {
         StackItem key = it.get().getKey();
         StackItem val = it.get().get();
-        insert(key, val);
+        put(key, val);
         it.next();
     }
     return *this;
@@ -90,24 +87,33 @@ int HashTable::size() {
 
 void HashTable::grow() {
     HTItem* t = data;
-    data = new HTItem[2*maxN];
     int oldN = maxN;
-    maxN *= 2;
-    n = 0;
+    init(2*oldN);
     for (int i = 0; i < oldN; i++) {
         if (!t[i].empty()) {
             StackItem keyval = t[i].getKey();
-            insert(keyval, t[i].get());
+            put(keyval, t[i].get());
         }
     }
     delete [] t;
 }
 
-void HashTable::insert(StackItem& item) { 
-    insert(item, item);
+void HashTable::put(StackItem& item) { 
+    put(item, item);
 }
 
-void HashTable::insert(StackItem& key, StackItem& item) { 
+bool HashTable::contains(StackItem& key) {
+        int idx = stringhash(key.toString(), maxN);
+    while (!data[idx].empty()) {
+        if (data[idx].equals(key)) {
+            return true;
+        }
+        idx = (idx+1) % maxN;
+    }
+    return false;
+}
+
+void HashTable::put(StackItem& key, StackItem& item) { 
     int idx = stringhash(key.toString(), maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(key)) {
@@ -123,7 +129,7 @@ void HashTable::insert(StackItem& key, StackItem& item) {
     }
 }
 
-HTItem HashTable::search(StackItem item) { 
+HTItem HashTable::get(StackItem item) { 
     int idx = stringhash(item.toString(), maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(item)) 
@@ -136,17 +142,17 @@ HTItem HashTable::search(StackItem item) {
 void HashTable::erase(StackItem item) { 
     int idx = stringhash(item.toString(), maxN);
     while (!data[idx].empty()) {
-        if (data[idx].equals(item))
+        if (data[idx].equals(item)) {
+            data[idx].clear(); n--;
             break;
+        }
         idx = (idx+1) % maxN;
     }
-    if (data[idx].empty()) return;
-    data[idx].clear(); n--;
     for (idx = (idx+1) % maxN; !data[idx].empty(); idx = (idx+1) % maxN) {
         StackItem key = data[idx].getKey();
         StackItem val = data[idx].get();
         data[idx].clear(); n--;
-        insert(key, val);
+        put(key, val);
     }
 }
 HashTableIterator HashTable::iter() { 

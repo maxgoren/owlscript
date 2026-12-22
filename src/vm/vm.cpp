@@ -262,7 +262,7 @@ void VM::invokeMethod(const Instruction& inst) {
         } else if (fieldPart == "empty") {
             listEmpty();
         }
-    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASH) {
+    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASHMAP) {
         StackItem item = constPool.fetchBuiltIn(idx);
         if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
             PrimFunc fn = item.asObject()->asBuiltin()->func;
@@ -271,7 +271,6 @@ void VM::invokeMethod(const Instruction& inst) {
                 args.push_back(pop());
             }
             push(fn(*this, args));
-            pop();
             return;
         }
     } else if (top(numArgs-1).type == OBJECT && top(numArgs-1).asObject()->type == STRING) {
@@ -355,7 +354,7 @@ void VM::makeSet(const Instruction& inst) {
 }
 
 void VM::insertSet(const Instruction& inst) {
-    top(2).asObject()->asDict()->insert(top(1), top(0));
+    top(2).asObject()->asDict()->put(top(1), top(0));
     pop();
     pop();
 }
@@ -383,10 +382,10 @@ void VM::loadIndexed(const Instruction& inst) {
                 }
                 top(1) = (constPool.get(idx)); pop(); 
             } break;
-            case  HASH: {
+            case  HASHMAP: {
                 auto key = pop();
                 auto dict = pop().asObject()->asDict();
-                push(dict->search(key).get());
+                push(dict->get(key).get());
             } break;
         }
     }
@@ -398,10 +397,10 @@ void VM::storeIndexed(const Instruction& inst) {
         pop();
         top(1) = top();
         pop();
-    } else if (top(1).type == OBJECT && top(1).asObject()->type == HASH) {
-        top(1).asObject()->asDict()->insert(top(0), top(2));
+    } else if (top(1).type == OBJECT && top(1).asObject()->type == HASHMAP) {
+        top(1).asObject()->asDict()->put(top(0), top(2));
         pop();
-        pop();
+        top(1) = top();
         pop();
     }
 }

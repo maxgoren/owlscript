@@ -31,7 +31,6 @@ StackItem hashTableCreate(VM& vm, vector<StackItem> args);
 StackItem hashTableAddItem(VM& vm, vector<StackItem> args);
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args);
 StackItem hashTableEraseItem(VM& vm, vector<StackItem> args);
-StackItem hashTableUpsert(VM& vm, vector<StackItem> args);
 StackItem containerSearch(VM& vm, vector<StackItem> args);
 
 #endif

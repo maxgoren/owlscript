@@ -1,35 +1,24 @@
-import redblacktree;
-
-class Entry {
-    let key;
-    let val;
-};
-
-
-def main() {
-let tree := nil;
-let cmp := &(let m, let n) -> { (m.key < n.key); };
 let fx := openFile(args[3], "r"); 
 let xx := slurpFile(fx); 
 closeFile(fx);
 let xs := split(xx, "\n");
 let i := 0;
+let total := 0;
+let counts := [{ }];
 while (i < xs.size()) {
     let y := xs[i];
-    print i + ": ";
-    i++;
+        i++;
     let tx := split(y, " ");
     let j := 0;
     while (j < tx.size()) {
         let t := tx[j];
         j++;
-        if (rb_get(tree, new Entry(t, nil), cmp) == nil) {
-            let p :=  new Entry(t, 1);
-            tree := rb_insert(tree, p, cmp);        
+        if (counts.contains(t)) {
+            counts.add(t, counts.getAt(t) + 1);
         } else {
-            println t + "?";
+            counts.add(t, 1);
         }
     }
+    total := total + j;
 }
-println tree;
-}
+println counts;

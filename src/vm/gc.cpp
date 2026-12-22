@@ -32,7 +32,7 @@ void GarbageCollector::markObjects() {
                             fq.push(it.objval);
                         }
                     }
-                } else if (curr->type == HASH && curr->object != nullptr) {
+                } else if (curr->type == HASHMAP && curr->object != nullptr) {
                     for (auto it = curr->asDict()->iter(); !it.done(); it.next()) {
                         if (it.get().getKey().type == OBJECT && it.get().getKey().objval->marked == WHITE) {
                             it.get().getKey().objval->marked = GREY;
