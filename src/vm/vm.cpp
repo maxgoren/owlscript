@@ -351,7 +351,7 @@ void VM::makeList(const Instruction& inst) {
 }
 
 void VM::makeSet(const Instruction& inst) {
-    push(alloc.alloc(new HashTable(23)));
+    push(alloc.alloc(new HashTable(4)));
 }
 
 void VM::insertSet(const Instruction& inst) {
@@ -386,7 +386,7 @@ void VM::loadIndexed(const Instruction& inst) {
             case  HASH: {
                 auto key = pop();
                 auto dict = pop().asObject()->asDict();
-                push(dict->find(key).get().get());
+                push(dict->search(key).get());
             } break;
         }
     }

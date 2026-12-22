@@ -264,11 +264,41 @@ StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
     return table;
 }
 
+StackItem hashTableUpsert(VM& vm, vector<StackItem> args) {
+    auto table = args.back(); args.pop_back();
+    auto iter = table.asObject()->asDict()->search(args[args.size()-1]);
+    if (iter.empty()) {
+        table.asObject()->asDict()->insert(args[args.size()-1], args[args.size()-2]);
+    } else {
+        iter.setItem(args[args.size()-2]);
+    }
+    return table;
+}
+
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
-    return args[1].asObject()->asDict()->find(args[0]).get().get();
+    return args[1].asObject()->asDict()->search(args[0]).get();
 }
 
 StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
     args[1].asObject()->asDict()->erase(args[0]);
     return args[1];
+}
+
+StackItem containerSearch(VM& vm, vector<StackItem> args) {
+    switch (args[1].asObject()->type) {
+        case HASH: {
+            cout<<"Lets find us a "<<args[0].toString()<<endl;
+            auto result = args[1].asObject()->asDict()->search(args[0]);
+            cout<<"Resultado: "<<(result.empty() == false ? "true":"false")<<endl;
+            return StackItem(result.empty() == false);
+        }
+        case LIST:
+            auto list = args[1].asObject()->asList();
+            for (int i = 0; i < list->size(); i++) {
+                if (args[0].equals(list->at(i))) {
+                    return StackItem(true);
+                }
+            }
+    }
+    return StackItem(false);
 }

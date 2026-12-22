@@ -7,8 +7,7 @@ class HTItem {
     private:
         StackItem key;
         StackItem item;
-        HTItem* next;
-        HTItem* prev;
+        bool is_empty;
     public:
         HTItem(StackItem& si);
         HTItem(StackItem& key, StackItem& val);
@@ -18,22 +17,31 @@ class HTItem {
         void clear();
         const StackItem& getKey() const;
         StackItem& get();
-        HTItem* getNext();
-        void setNext(HTItem* n);
-        HTItem* getPrev();
-        void setPrev(HTItem* n);
         void setItem(StackItem& it);
 };
 
 class HashTableIterator {
     private:
-        HTItem* pos;
-        HTItem* end;
+        HTItem* tableptr;
+        int tpos;
+        int fpos;
     public:
-        HashTableIterator(HTItem* h, HTItem* t) : pos(h), end(t) { }
-        bool done() { return pos == end; }
+        HashTableIterator(HTItem* h, int sp, int fp) : tableptr(h), tpos(sp), fpos(fp) { 
+            if (sp != fp) {
+                do {
+                    tpos++;
+                } while (tpos < fp && (tableptr+tpos)->empty());
+            }
+        }
+        bool done() { return tpos == fpos; }
         HTItem& get();
-        void next() { pos = pos->getNext(); }
+        void next() { 
+            if (tpos != fpos) {
+                do {
+                    tpos++;
+                } while (tpos < fpos && (tableptr+tpos)->empty());
+            }
+        }
         HTItem& operator*();
         HashTableIterator operator++() {
             next();
@@ -44,7 +52,7 @@ class HashTableIterator {
             return *this;
         }
         bool operator==(const HashTableIterator& it) const {
-            return pos == it.pos;
+            return tableptr == it.tableptr;
         }
         bool operator!=(const HashTableIterator& it) const {
             return !(*this == it);
@@ -56,10 +64,9 @@ class HashTable {
         HTItem* data;
         int n;
         int maxN;
-        HTItem* inshead;
-        HTItem* instail;
         void grow();
         void init(int sz);
+        HTItem nfSent;
     public:
         HashTable(int tableSize = 211);
         HashTable(const HashTable& ht);
@@ -69,13 +76,9 @@ class HashTable {
         int size();
         void insert(StackItem& item);
         void insert(StackItem& key, StackItem& item);
-        HashTableIterator find(StackItem item);
+        HTItem search(StackItem item);
         void erase(StackItem item);
         HashTableIterator iter();
-        HashTableIterator begin();
-        HashTableIterator end();
-        const HashTableIterator begin() const;
-        const HashTableIterator end() const;
 };
 
 
