@@ -118,15 +118,17 @@ StackItem split(VM& vm, vector<StackItem> args) {
         IndexedList *result = new IndexedList();
         string tosplit = args[1].toString();
         char delim = args[0].toString()[0];
-        cout<<"Splitting "<<tosplit<<" on "<<delim<<endl;
         int i = 0;
         int start = 0;
         while (i < tosplit.size()) {
-            if (tosplit[i] == delim && i != start) {
+            if (tosplit[i] == delim && i - start > 0) {
                 result->push_back(alloc.alloc(tosplit.substr(start, i-start)));
                 start = i+1;
             }
             i++;
+        }
+        if (start < tosplit.size()) {
+            result->push_back(alloc.alloc(tosplit.substr(start)));
         }
         return StackItem(alloc.alloc(result));
     }
@@ -220,6 +222,26 @@ StackItem readFileLine(VM& vm, vector<StackItem> args) {
     return StackItem(alloc.alloc(strout)); 
 }
 
+StackItem isFileOpen(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        cout<<"Error: Invalid arguments"<<endl;
+        return StackItem();
+    }
+    auto fid = (int)args[0].numval;
+    fstream* fs = vm.getFile(fid);
+    return StackItem(fs->is_open());
+}
+
+StackItem isFileEOF(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        cout<<"Error: Invalid arguments"<<endl;
+        return StackItem();
+    }
+    auto fid = (int)args[0].numval;
+    fstream* fs = vm.getFile(fid);
+    return StackItem(fs->eof());
+}
+
 StackItem writeFile(VM& vm, vector<StackItem> args) { 
     if (args.size() < 2) {
         cout<<"Error: Invalid arguments"<<endl;
@@ -244,4 +266,9 @@ StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
 
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
     return args[1].asObject()->asDict()->find(args[0]).get().get();
+}
+
+StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
+    args[1].asObject()->asDict()->erase(args[0]);
+    return args[1];
 }

@@ -351,7 +351,7 @@ void VM::makeList(const Instruction& inst) {
 }
 
 void VM::makeSet(const Instruction& inst) {
-    push(alloc.alloc(new HashTable(5)));
+    push(alloc.alloc(new HashTable(23)));
 }
 
 void VM::insertSet(const Instruction& inst) {

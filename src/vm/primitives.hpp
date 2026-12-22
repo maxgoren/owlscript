@@ -15,6 +15,8 @@ StackItem chr(VM& vm, vector<StackItem> args);
 StackItem openFile(VM& vm, vector<StackItem> args);
 StackItem closeFile(VM& vm, vector<StackItem> args);
 StackItem slurpFile(VM& vm, vector<StackItem> args);
+StackItem isFileOpen(VM& vm, vector<StackItem> args);
+StackItem isFileEOF(VM& vm, vector<StackItem> args);
 StackItem readLine(VM& vm, vector<StackItem> args);
 StackItem readFileLine(VM& vm, vector<StackItem> args);
 StackItem writeFile(VM& vm, vector<StackItem> args);
@@ -28,5 +30,6 @@ StackItem split(VM& vm, vector<StackItem> args);
 StackItem hashTableCreate(VM& vm, vector<StackItem> args);
 StackItem hashTableAddItem(VM& vm, vector<StackItem> args);
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args);
+StackItem hashTableEraseItem(VM& vm, vector<StackItem> args);
 
 #endif

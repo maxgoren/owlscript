@@ -1,10 +1,14 @@
-let dx := [{ "damn" : "playa" }];
+let dx := [{ "damn" : "playa", "sheek" : "louch" }];
 dx.add("ok", "computer");
 dx.add("flee", "farms");
 println dx;
 dx.add("yagota", "berieve");
 dx.add("heep","heep");
 dx.add("uncle", "mickous");
-println dx["ok"];
 dx["yagota"] := "its your turn booboo";
-println dx["yagota"];
+dx.add("real", "chaos");
+println dx;
+dx.erase("ok");
+dx.erase("uncle");
+dx.erase("yagota");
+println dx;

@@ -1,0 +1,24 @@
+let fx := openFile(args[3], "r"); 
+let counts := [{ }];
+let xx := slurpFile(fx); 
+closeFile(fx);
+let xs := split(xx, "\n");
+let i := 0;
+for (y of xs) {
+    print i + ": ";
+    println y;
+    i++;
+    let tx := split(y, " ");
+    for (t of tx) {
+        print t + ": ";
+        if (counts.getAt(t) == nil) {
+            println "new, count is 1";
+            counts.add(t, 1);
+        } else {
+            let ex := counts.getAt(t) == nil ? 0:counts.getAt(t);
+            println " add 1 to " + ex;
+            counts[t] := ex + 1;
+        }
+    }
+}
+println counts;

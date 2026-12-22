@@ -191,6 +191,8 @@ class STBuilder {
         void initializePrimitives(ScopingST* st, vector<string> args) {
             installPrimitive(st, "openFile", 2, &openFile);
             installPrimitive(st, "closeFile", 1, &closeFile);
+            installPrimitive(st, "isOpen",1, &isFileOpen);
+            installPrimitive(st, "isEOF", 1, &isFileEOF);
             installPrimitive(st, "slurpFile", 1, &slurpFile);
             installPrimitive(st, "readFileLine", 1, &readFileLine);
             installPrimitive(st, "writeFile", 2, &writeFile);
@@ -213,8 +215,8 @@ class STBuilder {
             installPrimitive(st, "abs", 1, &mathabs);
             installPrimitive(st, "Dict", 1, &hashTableCreate);
             installPrimitive(st, "add", 4, &hashTableAddItem);
-            installPrimitive(st, "get", 1, &hashTableGetItem);
-
+            installPrimitive(st, "getAt", 1, &hashTableGetItem);
+            installPrimitive(st, "erase", 1, &hashTableEraseItem);
             IndexedList* nargs = new IndexedList();
             for (string arg : args) {
                 nargs->push_back(alloc.alloc(arg));

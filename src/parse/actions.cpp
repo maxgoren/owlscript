@@ -1,10 +1,7 @@
 #ifndef actions_hpp
 #define actions_hpp
-#include <map>
-#include <unordered_set>
 #include <algorithm>
 #include <vector>
-#include <unordered_map>
 #include "ast.hpp"
 using namespace std;
 
@@ -403,7 +400,6 @@ astnode* mkHashCon(vector<astnode*>& reducing) {
             }
         }
     }
-    delete reducing[2];
     return reducing[0];
 }
 

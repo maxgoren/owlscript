@@ -1,4 +1,3 @@
-#include <unordered_map>
 #include "gc.hpp"
 #include "ds/hashtable.hpp"
 #include "../vm/alloc.hpp"
@@ -83,7 +82,6 @@ void GarbageCollector::sweep() {
     GCObject nextGen;
     int frd = 0, ltn_ar = 0, ltn = 0;
     GCObject* thisGen = alloc.getLiveItems();
-    unordered_map<int, int> genCnt;
     while (thisGen != nullptr) {
         GCObject* it = thisGen;
         it->prev = nullptr;

@@ -23,13 +23,15 @@ add_executable(owlscript
     src/compile/compile_stmt.cpp
     src/compile/compile_load_store.cpp
     src/compile/scopingst.cpp
+    src/util/stringhash.cpp
     src/vm/alloc.cpp
     src/vm/callframe.cpp
     src/vm/closure.cpp
     src/vm/constpool.cpp
     src/vm/gc.cpp
     src/vm/heapitem.cpp
-    src/vm/IndexedList.cpp
+    src/vm/ds/IndexedList.cpp
+    src/vm/ds/hashtable.cpp
     src/vm/primitives.cpp
     src/vm/stackitem.cpp
     src/vm/vm.cpp

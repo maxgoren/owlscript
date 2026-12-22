@@ -1,10 +1,8 @@
 #ifndef stackitem_hpp
 #define stackitem_hpp
 #include <iostream>
-#include <unordered_map>
 #include "heapitem.hpp"
 using namespace std;
-
 
 enum SIType {
     NIL, INTEGER, NUMBER, BOOLEAN, OBJECT
