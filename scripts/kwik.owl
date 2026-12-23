@@ -1,0 +1,25 @@
+let fx := openFile(args[3], "r"); 
+let xx := slurpFile(fx); 
+closeFile(fx);
+let xs := split(xx, "\n");
+let i := 0;
+let total := 0;
+let counts := [{ }];
+for (y of xs) {
+    let tx := split(y, " ");
+    let j := 0;
+    for (t of tx) {
+        if (counts.contains(t)) {
+            let upd := counts.getAt(t);
+            upd.append(i);
+            counts.add(t, upd);
+        } else {
+            counts.add(t, [i]);
+        }
+    }
+    i++;
+}
+let tt := counts.getAt("majesty");
+for (m of tt) {
+    println m + " " + xs[m];
+}

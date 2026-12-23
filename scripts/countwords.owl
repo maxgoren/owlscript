@@ -5,20 +5,16 @@ let xs := split(xx, "\n");
 let i := 0;
 let total := 0;
 let counts := [{ }];
-while (i < xs.size()) {
-    let y := xs[i];
-        i++;
+for (y of xs) {
     let tx := split(y, " ");
     let j := 0;
-    while (j < tx.size()) {
-        let t := tx[j];
-        j++;
+    for (t of tx) {
         if (counts.contains(t)) {
             counts.add(t, counts.getAt(t) + 1);
         } else {
             counts.add(t, 1);
         }
     }
-    total := total + j;
+    i++;
 }
-println counts;
+println counts["majesty"];
