@@ -103,7 +103,7 @@ void HashTable::put(StackItem& item) {
 }
 
 bool HashTable::contains(StackItem& key) {
-        int idx = stringhash(key.toString(), maxN);
+    int idx = stringhash(key.toString(), maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(key)) {
             return true;

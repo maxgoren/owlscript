@@ -629,7 +629,7 @@ void VM::sqrtvalue() {
 
 void VM::execute(const Instruction& inst) {
     switch (inst.op) {
-        case dict_fast_insert: { insertSet(inst); } break;
+        case hmap_fast_insert: { insertSet(inst); } break;
         case list_append: { appendList(); } break;
         case list_push:   { pushList(); } break;
         case list_pop:  { popList(); } break;
@@ -661,7 +661,7 @@ void VM::execute(const Instruction& inst) {
         case ldaddr:    { loadAddress(inst); } break;
         case mkclosure: { closeOver(inst); } break;
         case mkstruct:  { instantiate(inst); } break;
-        case mkdict:    { makeSet(inst); } break;
+        case mkhmap:    { makeSet(inst); } break;
         case mklist:    { makeList(inst); } break;
         case mkrange:   { makeRange(); } break;
         case ldrand:    { randNumber(inst); } break;
