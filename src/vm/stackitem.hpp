@@ -34,6 +34,7 @@ struct StackItem {
     StackItem& mul(StackItem& rhs);
     StackItem& div(StackItem& rhs);
     StackItem& mod(StackItem& rhs);
+    unsigned int hashCode(int M) const;
     const int asInt() const;
     StackItem& setInt(int val);
     const double asDouble() const;
@@ -49,7 +50,7 @@ struct ClassObject  {
     string name;
     int cpIdx;
     int start_ip;
-    StackItem fields[64];
+    StackItem fields[MAX_LOCAL];
     bool instantiated;
     BlockScope* scope;
     ClassObject(string n = "",  BlockScope* s = nullptr) {

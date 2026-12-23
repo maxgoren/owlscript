@@ -218,6 +218,7 @@ class STBuilder {
             installPrimitive(st, "getAt", 3, &hashTableGetItem);
             installPrimitive(st, "erase", 3, &hashTableEraseItem);
             installPrimitive(st, "contains", 3, &containerSearch);
+            installPrimitive(st, "entrySet", 1, &hashTableEntrySet);
             IndexedList* nargs = new IndexedList();
             for (string arg : args) {
                 nargs->push_back(alloc.alloc(arg));

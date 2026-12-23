@@ -1,6 +1,8 @@
 #ifndef gcobject_hpp
 #define gcobject_hpp
 
+static const int MAX_LOCAL = 128;
+
 
 enum CollectType {
     AR, FUNC, ITEM

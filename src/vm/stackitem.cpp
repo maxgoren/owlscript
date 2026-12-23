@@ -1,4 +1,5 @@
 #include "stackitem.hpp"
+#include "../util/stringhash.hpp"
 #include <cmath>
 #include <cstring>
 
@@ -200,7 +201,18 @@ StackItem& StackItem::setBool(bool val) {
     boolval = val;
     return *this;
 }
-
+unsigned  int StackItem::hashCode(int M) const {
+    switch (type) {
+        case INTEGER: return intval % M;
+        case NUMBER:  return fmod(numval, M);
+        case OBJECT: {
+            return objval->hashCode(M);
+        }
+        default:
+            break;
+    }
+    return 1337 % M;
+}
 const int StackItem::asInt() const {
     return intval;
 }

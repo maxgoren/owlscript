@@ -107,7 +107,7 @@ StackItem hashValue(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
         return StackItem();
     }
-    return StackItem((int)std::hash<string>()(args[0].toString()));
+    return StackItem((int)args[0].hashCode(1337));
 }
 
 StackItem split(VM& vm, vector<StackItem> args) {
@@ -274,6 +274,20 @@ StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
 StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
     args[1].asObject()->asDict()->erase(args[0]);
     return args[1];
+}
+
+StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
+    auto obj = args.back().asObject();
+    auto ht = obj->asDict();
+    IndexedList* il = new IndexedList();
+    for (auto itr = ht->iter(); !itr.done(); itr.next()) {
+        IndexedList* kl = new IndexedList();
+        kl->push_back(itr.get().getKey());
+        kl->push_back(itr.get().get());
+        il->push_back(alloc.alloc(kl));
+    }
+    return StackItem(alloc.alloc(il));
+    
 }
 
 StackItem containerSearch(VM& vm, vector<StackItem> args) {

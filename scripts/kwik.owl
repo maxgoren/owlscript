@@ -12,7 +12,7 @@ for (y of xs) {
         if (counts.contains(t)) {
             let upd := counts.getAt(t);
             upd.append(i);
-            counts.add(t, upd);
+            {* counts.add(t, upd); *}
         } else {
             counts.add(t, [i]);
         }
@@ -23,3 +23,4 @@ let tt := counts.getAt("majesty");
 for (m of tt) {
     println m + " " + xs[m];
 }
+println tt;

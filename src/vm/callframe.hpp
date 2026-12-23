@@ -3,8 +3,6 @@
 #include "stackitem.hpp"
 #include "gcobject.hpp"
 
-static const int MAX_LOCAL = 64;
-
 struct ActivationRecord : GCObject {
     int cp_index;
     int ret_addr;

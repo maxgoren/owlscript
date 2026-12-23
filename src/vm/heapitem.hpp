@@ -1,6 +1,7 @@
 #ifndef heapitem_hpp
 #define heapitem_hpp
 #include <iostream>
+#include "../util/stringhash.hpp"
 #include "gcobject.hpp"
 using namespace std;
 
@@ -82,7 +83,7 @@ struct GCItem : GCObject {
             case BUILTIN: return nativeFuncToString(nativefn);
             case LIST: return listToString(list);
             case CLASS: return "(class)" + classToString(object);
-            case HASHMAP: return dictToString(dict);
+            case HASHMAP: return "(hashmap)" + dictToString(dict);
         }
         return "(nil)";
     }
@@ -113,6 +114,9 @@ struct GCItem : GCObject {
             
          }
         return false;
+    }
+    unsigned int hashCode(int M) {
+        return stringhash(toString(), M);
     }
 };
 

@@ -103,7 +103,7 @@ void HashTable::put(StackItem& item) {
 }
 
 bool HashTable::contains(StackItem& key) {
-    int idx = stringhash(key.toString(), maxN);
+    int idx = key.hashCode(maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(key)) {
             return true;
@@ -114,7 +114,7 @@ bool HashTable::contains(StackItem& key) {
 }
 
 void HashTable::put(StackItem& key, StackItem& item) { 
-    int idx = stringhash(key.toString(), maxN);
+    int idx = key.hashCode(maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(key)) {
             data[idx].setItem(item);
@@ -130,7 +130,7 @@ void HashTable::put(StackItem& key, StackItem& item) {
 }
 
 HTItem HashTable::get(StackItem item) { 
-    int idx = stringhash(item.toString(), maxN);
+    int idx = item.hashCode(maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(item)) 
             return data[idx];    
@@ -140,7 +140,7 @@ HTItem HashTable::get(StackItem item) {
 }
 
 void HashTable::erase(StackItem item) { 
-    int idx = stringhash(item.toString(), maxN);
+    int idx = item.hashCode(maxN);
     while (!data[idx].empty()) {
         if (data[idx].equals(item)) {
             data[idx].clear(); n--;

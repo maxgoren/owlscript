@@ -17,4 +17,6 @@ for (y of xs) {
     }
     i++;
 }
-println counts["majesty"];
+for (qq of counts.entrySet()) {
+    println qq[0] + " maps to " + qq[1];
+}
