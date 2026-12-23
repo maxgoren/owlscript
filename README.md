@@ -6,7 +6,8 @@ with ideas stemming from object oriented programming.
 
 ## Notable Features
 First class functions, lexical scoping, user defined structs, 
-garbage collection, lambda functions, dynamic lists, regular expressionsand much more.
+garbage collection, lambda functions, dynamic lists, associative arrays,
+regular expressions and much more.
 
 Running on the Glaux VM, programmers can write code interactively via the REPL
 or run saved programs from disk. The `scripts` folder contains implementations 
@@ -53,6 +54,22 @@ lists can also be iterated over using a foreach loop
     for (n of xs) {
         println t;
     }
+```
+
+In addition to lists, hashmaps are available for mapping associations using non-numerical keys
+```
+    let hx := [{ "associative" : "arrays", "use hashtables" : "under the hood" }];
+    println hx["associative"];
+    hx["use hashtables"] := "for great power";
+```
+
+Hashmaps support add(), getAt(), erase(), and contains() operations
+```
+     let hx := [{ }];
+     hx.add("programming", "should be fun");
+     if (hx.contains("programming")) {
+         println hx.getAt("programming");
+     }
 ```
 
 lambdas composed of a single simple expression can be written with the arrow operator, otherwise a lambda can apply to a block of code.
