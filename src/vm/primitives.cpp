@@ -17,18 +17,38 @@ StackItem clock(VM& vm, vector<StackItem> args) {
 }
 
 StackItem mathcos(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
+        cout<<"Error: Expected a number."<<endl;
+        return StackItem();
+    }
     return StackItem(cos(args[0].asDouble()));
 }
 StackItem mathsin(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
+        cout<<"Error: Expected a number."<<endl;
+        return StackItem();
+    }
     return StackItem(sin(args[0].asDouble()));
 }
 StackItem mathtan(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
+        cout<<"Error: Expected a number."<<endl;
+        return StackItem();
+    }
     return StackItem(tan(args[0].asDouble()));
 }
 StackItem mathabs(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
+        cout<<"Error: Expected a number."<<endl;
+        return StackItem();
+    }
     return StackItem(abs(args[0].asDouble()));
 }
 StackItem mathlog(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
+        cout<<"Error: Expected a number."<<endl;
+        return StackItem();
+    }
     return StackItem(log(args[0].asDouble()));
 }
 
@@ -42,6 +62,8 @@ StackItem substr(VM& vm, vector<StackItem> args) {
         int len = (int)args[0].asDouble();
         result = args[2].toString().substr(spos, len);
         return StackItem(alloc.alloc(result));
+    } else {
+        cout<<"Error: Expected a String."<<endl;
     }
     return StackItem();
 }
@@ -68,11 +90,12 @@ StackItem typeOf(VM& vm, vector<StackItem> args) {
 
 StackItem parseInt(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
+        cout<<"Error: Expected an argument"<<endl;
         return StackItem();
     }
     string asStr = args[0].toString();
     int i = 0;
-    while (isdigit(asStr[i])) {
+    while (i < asStr.length() && isdigit(asStr[i])) {
         i++;
     }
     return StackItem(stod(asStr.substr(0, i))); 
@@ -80,6 +103,7 @@ StackItem parseInt(VM& vm, vector<StackItem> args) {
 
 StackItem parseReal(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
+        cout<<"Excpected an argument"<<endl;
         return StackItem();
     }
     string asStr = args[0].toString();
@@ -98,6 +122,7 @@ StackItem parseReal(VM& vm, vector<StackItem> args) {
 
 StackItem toString(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
+        cout<<"Excpected an argument"<<endl;
         return StackItem();
     }
     return StackItem(alloc.alloc(args[0].toString()));
@@ -110,8 +135,21 @@ StackItem hashValue(VM& vm, vector<StackItem> args) {
     return StackItem((int)args[0].hashCode(1337));
 }
 
+StackItem trim(VM& vm, vector<StackItem> args) {
+    if (args.empty()) {
+        return StackItem();
+    }
+    string instr = args.back().toString();
+    string outstr;
+    int i = 0;
+    while (i < instr.length() && instr[i] == ' ') i++;
+    while (i < instr.length() && instr[i] != ' ') outstr.push_back(instr[i++]);
+    return StackItem(alloc.alloc(outstr));
+}
+
 StackItem split(VM& vm, vector<StackItem> args) {
     if (args.size() < 2) {
+        cout<<"Error: Incorrect arguments."<<endl;
         return StackItem();
     }
     if (args[1].type == OBJECT && args[1].asObject()->type == STRING) {
@@ -131,6 +169,8 @@ StackItem split(VM& vm, vector<StackItem> args) {
             result->push_back(alloc.alloc(tosplit.substr(start)));
         }
         return StackItem(alloc.alloc(result));
+    } else {
+        cout<<"Error: expected a String."<<endl;
     }
     return StackItem();
 }
@@ -265,9 +305,6 @@ StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
 }
 
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
-    if (args.size() != 2) {
-        cout<<"We're supposed to have two!"<<endl;
-    }
     return args[1].asObject()->asDict()->get(args[0]).get();
 }
 
@@ -277,6 +314,10 @@ StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
 }
 
 StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
+    if (args.empty() || !(args.back().type == OBJECT && args.back().objval->type == HASHMAP)) {
+        cout<<"Error: Invalid arguments"<<endl;
+        return StackItem(-1);
+    }
     auto obj = args.back().asObject();
     auto ht = obj->asDict();
     IndexedList* il = new IndexedList();

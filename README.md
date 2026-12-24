@@ -18,7 +18,7 @@ of classic algorithms such as quicksort, mergesort, and red black trees.
 Variable assignment uses the let keyword, with variables being dynamically typed.
 ```
     let x := 13;
-    let y := "hello there";
+    let y := "hello, world!";
 ```
 
 print outputs the variable to stdout, println does as well, with an appended new line character.
@@ -49,7 +49,7 @@ other built in list methods include push(), pop(), append(), and empty()
     list.append(42);
 ```
 
-lists can also be iterated over using a foreach loop
+lists can also be traversed using a foreach loop
 ```
     for (n of xs) {
         println t;

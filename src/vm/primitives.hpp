@@ -27,6 +27,7 @@ StackItem toString(VM& vm, vector<StackItem> args);
 StackItem hashValue(VM& vm, vector<StackItem> args);
 StackItem substr(VM& vm, vector<StackItem> args);
 StackItem split(VM& vm, vector<StackItem> args);
+StackItem trim(VM& vm, vector<StackItem> args);
 StackItem hashTableCreate(VM& vm, vector<StackItem> args);
 StackItem hashTableAddItem(VM& vm, vector<StackItem> args);
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args);

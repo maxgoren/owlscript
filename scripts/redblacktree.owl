@@ -78,7 +78,11 @@ fn _putRB(let tree, let key, let cmp) {
         tree := new TreeNode(key, true);
         return tree;
     }
-    if (cmp(key, tree.info)) {
+    let res := cmp(key, tree.info);
+    if (res == 0) {
+        return tree;
+    }
+    if (res < 0) {
         tree.left := _putRB(tree.left, key, cmp);
     } else {
         tree.right := _putRB(tree.right, key, cmp);
@@ -151,10 +155,11 @@ fn rb_print(let tree) {
 fn rb_get(let tree, let key, let cmp) {
     let x := tree;
     while (x != nil) {
-        if (x.info == key) {
+        let res := cmp(key, x.info);
+        if (res == 0) {
             return x.info;
         } 
-        if (cmp(key, x.info)) {
+        if (res < 1) {
             x := x.left;
         } else {
             x := x.right;

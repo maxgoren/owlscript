@@ -8,10 +8,13 @@ class HTItem {
         StackItem key;
         StackItem item;
         bool is_empty;
+        int distance;
     public:
         HTItem(StackItem& si);
         HTItem(StackItem& key, StackItem& val);
         HTItem();
+        void setDist(int d);
+        int getDist();
         bool empty();
         bool equals(StackItem& si);
         void clear();
@@ -27,10 +30,8 @@ class HashTableIterator {
         int fpos;
     public:
         HashTableIterator(HTItem* h, int sp, int fp) : tableptr(h), tpos(sp), fpos(fp) { 
-            if (sp != fp) {
-                do {
-                    tpos++;
-                } while (tpos < fp && (tableptr+tpos)->empty());
+            if (sp != fp && (tableptr+tpos)->empty()) {
+                next();
             }
         }
         bool done() { return tpos == fpos; }

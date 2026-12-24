@@ -200,6 +200,7 @@ class STBuilder {
             installPrimitive(st, "parseInt", 1, &parseInt);
             installPrimitive(st, "parseReal", 1, &parseReal);
             installPrimitive(st, "toString", 1, &toString);
+            installPrimitive(st, "trim", 2, &trim);
             installPrimitive(st, "substr", 3, &substr);
             installPrimitive(st, "hash", 1, &hashValue);
             installPrimitive(st, "split", 2, &split);

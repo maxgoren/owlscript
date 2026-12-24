@@ -2,7 +2,7 @@ import redblacktree;
 
 def main() {
     let tree := nil;
-    let cmp := &(let m, let n) -> { (m < n); };
+    let cmp := &(let m, let n) -> { (m - n); };
     let cnt := 0;
     while (cnt < 31320) {
         tree := rb_insert(tree, random(43256), cmp);

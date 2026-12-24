@@ -1,12 +1,22 @@
+#include <iomanip>
 #include "hashtable.hpp"
 #include "../stackitem.hpp"
 #include "../../util/stringhash.hpp"
+using namespace std;
 
-HTItem::HTItem(StackItem& k, StackItem& v) : key(k), item(v) { is_empty = false; }
-HTItem::HTItem(StackItem& si) : key(si), item(si) { is_empty = false; }
-HTItem::HTItem() : key(StackItem()), item(StackItem()) { is_empty = true; }
+HTItem::HTItem(StackItem& k, StackItem& v) : key(k), item(v) { is_empty = false; distance = 0; }
+HTItem::HTItem(StackItem& si) : key(si), item(si) { is_empty = false; distance = 0; }
+HTItem::HTItem() : key(StackItem()), item(StackItem()) { is_empty = true; distance = 0; }
 bool HTItem::empty() {
     return is_empty;
+}
+
+void HTItem::setDist(int d) {
+    distance = d;
+}
+
+int HTItem::getDist() {
+    return distance;
 }
 
 void HTItem::clear() {
@@ -58,7 +68,6 @@ HashTable::HashTable(const HashTable& ht) {
 }
 
 HashTable::~HashTable() { 
-    cout<<"Adios from "<<maxN<<endl;
     delete [] data;
 }
 
@@ -92,7 +101,8 @@ void HashTable::grow() {
     for (int i = 0; i < oldN; i++) {
         if (!t[i].empty()) {
             StackItem keyval = t[i].getKey();
-            put(keyval, t[i].get());
+            StackItem val = t[i].get();
+            put(keyval, val);
         }
     }
     delete [] t;
@@ -115,14 +125,25 @@ bool HashTable::contains(StackItem& key) {
 
 void HashTable::put(StackItem& key, StackItem& item) { 
     int idx = key.hashCode(maxN);
+    HTItem to_insert(key, item);
+    int d = 0;
     while (!data[idx].empty()) {
         if (data[idx].equals(key)) {
             data[idx].setItem(item);
             return;
         }
+        if (data[idx].getDist() < d) {
+            auto tmp = data[idx];
+            data[idx] = to_insert;
+            data[idx].setDist(d);
+            to_insert = tmp;
+            d = tmp.getDist();
+        }
         idx = (idx+1) % maxN;
+        d++;
     }
-    data[idx] = HTItem(key, item);
+    data[idx] = to_insert;
+    data[idx].setDist(d);
     n++;
     if (double(n)/double(maxN) > 0.75) {
         grow();
@@ -155,6 +176,7 @@ void HashTable::erase(StackItem item) {
         put(key, val);
     }
 }
+
 HashTableIterator HashTable::iter() { 
     return HashTableIterator(data, 0, maxN);
 }

@@ -1,0 +1,27 @@
+import redblacktree;
+
+let fx := openFile(args[3], "r"); 
+let xx := slurpFile(fx); 
+closeFile(fx);
+let xs := split(xx, "\n");
+let i := 0;
+let total := 0;
+let tree := nil;
+let cmp := &(let m, let n) -> { if (m[0] < n[0]) { return -1; } if (m[0] > n[0]) { return 1; }  return 0; };
+for (y of xs) {
+    let tx := split(y, " ");
+    let j := 0;
+    for (t of tx) {
+        if (rb_get(tree, [t, nil], cmp) != nil) {
+            let upd := rb_get(tree, [t, nil], cmp);
+            upd[1]++;
+        } else {
+            tree := rb_insert(tree, [t, 1], cmp);
+        }
+    }
+    i++;
+}
+let tt := rb_get(tree, ["government", nil], cmp);
+println tt;
+tt := rb_get(tree, ["business", nil], cmp);
+println tt;

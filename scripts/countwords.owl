@@ -8,7 +8,8 @@ let counts := [{ }];
 for (y of xs) {
     let tx := split(y, " ");
     let j := 0;
-    for (t of tx) {
+    for (gg of tx) {
+        let t := trim(gg);
         if (counts.contains(t)) {
             counts.add(t, counts.getAt(t) + 1);
         } else {
@@ -17,6 +18,4 @@ for (y of xs) {
     }
     i++;
 }
-for (qq of counts.entrySet()) {
-    println qq[0] + " maps to " + qq[1];
-}
+println counts["business"] + " " + counts["government"];
