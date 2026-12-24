@@ -1,0 +1,49 @@
+class Graph {
+    let adjlist;
+    def addEdge(let m, let n) {
+        let hx := this.adjlist;
+        if (hx.contains(m)) {
+            hx[m].append(n);
+        } else {
+            hx.add(m, [n]);
+        }
+        if (hx.contains(n)) {
+            hx[n].append(m);
+        } else {
+            hx.add(n, [m]);
+        }
+        this.adjlist := hx;
+    }
+    def adj(let m) {
+        let hx := this.adjlist;
+        return hx.getAt(m);
+    }
+};
+
+let gx := new Graph([{ }]);
+gx.addEdge(1,2);
+gx.addEdge(1,3);
+gx.addEdge(3,4);
+gx.addEdge(3,5);
+gx.addEdge(2,5);
+gx.addEdge(5,6);
+let seen := [ 1 .. 7 as &(let i) -> false; ];
+let pred := [ 1 .. 7 as &(let i) -> -1; ];
+println "Enqueue: 1";
+let fq := [1];
+pred[1] := 1;
+seen[1] := true;
+while (!fq.empty()) {
+    let curr := fq.pop();
+    println "Dequeue: " + curr;
+    let al := gx.adj(curr);
+    for (v of al) {
+        if (seen[v] == false) {
+            fq.append(v);
+            seen[v] := true;
+            pred[v] := curr;
+            println "Enqueue " + v;
+        }
+    }
+}
+println pred;

@@ -13,7 +13,7 @@ fn medof(let a, let l, let r) {
         exch(a, m, r);
     }
     if (a[l] > a[r]) {
-        exch(a, m, r);
+        exch(a, l, r);
     }
     return m;
 }
@@ -21,13 +21,14 @@ fn medof(let a, let l, let r) {
 fn partition(let a, let l, let r) {
     let v := l; 
     let j := l+1;
-     exch(a, medof( a, l, r), v); 
     while (j <= r) {
-        if (a[j] < a[v]) {
+        if (a[j] < a[l]) {
+            v++;
             exch(a, j, v);
         }
         j++;
     }
+    exch(a, l, v);
     return v;
 }
 
@@ -64,15 +65,15 @@ def isSorted(let xs) {
     return true;
 }
 
-let xs := [ 1 .. 3533 ];
+let xs := [ 1 .. 155331 ];
 let i := 0;
 while (i < xs.size()) {
-    let p := random(3533);
+    let p := random(155331);
     exch(xs, i, p);
     i++;
 }
-println xs.size() + " items, Sorted? " + isSorted(xs);
 let startTime := clock();
 quicksort(xs, 0, xs.size() - 1);
+print xs.size() + ", ";
 print clock() - startTime;
 println ", Sorted? " + isSorted(xs);

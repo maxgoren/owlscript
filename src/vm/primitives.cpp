@@ -135,6 +135,18 @@ StackItem hashValue(VM& vm, vector<StackItem> args) {
     return StackItem((int)args[0].hashCode(1337));
 }
 
+bool shouldSkip(char ch) {
+    switch (ch) {
+        case ' ':
+        case '\t':
+        case '\n':
+        case '\r':
+            return true;
+        default: break;
+    }
+    return ispunct(ch);
+}
+
 StackItem trim(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
         return StackItem();
@@ -142,8 +154,8 @@ StackItem trim(VM& vm, vector<StackItem> args) {
     string instr = args.back().toString();
     string outstr;
     int i = 0;
-    while (i < instr.length() && instr[i] == ' ') i++;
-    while (i < instr.length() && instr[i] != ' ') outstr.push_back(instr[i++]);
+    while (i < instr.length() && shouldSkip(instr[i])) i++;
+    while (i < instr.length() && !shouldSkip(instr[i])) outstr.push_back(instr[i++]);
     return StackItem(alloc.alloc(outstr));
 }
 
@@ -349,4 +361,32 @@ StackItem containerSearch(VM& vm, vector<StackItem> args) {
             }
     }
     return StackItem(false);
+}
+
+StackItem size(VM& vm, vector<StackItem> args) {
+    if (args.empty() || args.back().type != OBJECT) {
+        cout<<"Error: Invalid Arguments"<<endl;
+        return StackItem(0);
+    }
+    switch (args.back().objval->type) {
+        case STRING:  return StackItem((double)args.back().toString().size());
+        case LIST:    return StackItem((double)args.back().asObject()->asList()->size());
+        case HASHMAP: return StackItem((double)args.back().asObject()->asDict()->size());
+        default: break;
+    }
+    return StackItem(0.0);
+}
+
+StackItem isEmpty(VM& vm, vector<StackItem> args) {
+    if (args.empty() || args.back().type != OBJECT) {
+        cout<<"Error: Invalid Arguments"<<endl;
+        return StackItem(0);
+    }
+    switch (args.back().objval->type) {
+        case STRING:  return StackItem((bool)args.back().toString().empty());
+        case LIST:    return StackItem((bool)args.back().asObject()->asList()->empty());
+        case HASHMAP: return StackItem((bool)args.back().asObject()->asDict()->empty());
+        default: break;
+    }
+    return StackItem();
 }

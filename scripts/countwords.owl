@@ -1,21 +1,33 @@
-let fx := openFile(args[3], "r"); 
-let xx := slurpFile(fx); 
-closeFile(fx);
-let xs := split(xx, "\n");
-let i := 0;
-let total := 0;
-let counts := [{ }];
-for (y of xs) {
-    let tx := split(y, " ");
-    let j := 0;
-    for (gg of tx) {
-        let t := trim(gg);
-        if (counts.contains(t)) {
-            counts.add(t, counts.getAt(t) + 1);
+def fileToList(let filename) {
+    let fx := openFile(filename, "r"); 
+    let xx := slurpFile(fx); 
+    closeFile(fx);
+    return split(xx, "\n");
+}
+
+def countWordsInString(let counts, let str) {
+    for (gg of str) {
+        let word := trim(gg);
+        if (counts.contains(word)) {
+            counts.add(word, counts.getAt(word) + 1);
         } else {
-            counts.add(t, 1);
+            counts.add(word, 1);
         }
     }
-    i++;
+    return counts;
 }
-println counts["business"] + " " + counts["government"];
+
+def countWordFrequency(let filename) {
+    let lines := fileToList(filename);
+    let counts := [{ }];
+    for (line of lines) {
+        let words := split(line, " ");
+        counts := countWordsInString(counts, words);
+    }
+    return counts;
+}
+
+def main() { 
+    let counts := countWordFrequency(args[3]);
+    println counts[args[4]];
+}
