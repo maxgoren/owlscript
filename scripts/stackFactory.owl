@@ -1,0 +1,36 @@
+def stackFactory() {
+    let data := [];
+    def push(let q) {
+        data.push(q);
+    }
+    def pop() {
+        return data.pop();
+    }
+    def empty() {
+        return data.empty();
+    }
+    def dispatch(let w) {
+        if (w == "pop") {
+            return pop;
+        }
+        if (w == "push") {
+            return push;
+        }
+        if (w == "empty") {
+            return empty;
+        }
+        println "unsupported operation";
+        return nil;
+    }
+    return dispatch;
+}
+
+let sk := stackFactory();
+sk("push")(13);
+sk("push")(19);
+println sk("pop")();
+sk("push")(42);
+sk("push")(86);
+while (!sk("empty")()) {
+    println sk("pop")();
+}

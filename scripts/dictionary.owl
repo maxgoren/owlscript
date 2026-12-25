@@ -12,3 +12,4 @@ dx.erase("ok");
 dx.erase("uncle");
 dx.erase("yagota");
 println dx;
+println dx.size();

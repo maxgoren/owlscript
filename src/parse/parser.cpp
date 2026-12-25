@@ -1,5 +1,13 @@
+#include <algorithm>
 #include "parser.hpp"
+#include "../util/console_log.hpp"
 using namespace std;
+
+struct ASTDeleter {
+    void operator()(astnode* node) const {
+        cleanUpAST(node);
+    }
+};
 
 Token& Parser::current() {
     if (tpos < tokens.size() && tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
@@ -32,7 +40,7 @@ Parser::Parser(bool loud) {
 
 void Parser::doShift(int next) {
     if (debug_noise)
-        cout<<"SHIFT "<<current().getString()<<endl;
+        debug_log("SHIFT "+current().getString()+"\n");
     st.push(next);
     semStack.push(new astnode(current()));
     advance();
@@ -45,13 +53,13 @@ vector<astnode*> Parser::removeFromStack(int numSym) {
         if (!semStack.empty()) {
             auto m = semStack.top();
             if (m->token.getString() != "<nil>") {
-                tmp.push_back(semStack.top());
+                tmp.push_back(m);
             } else {
                 delete m;
             }
             semStack.pop();
         } else {
-            cout<<"Uh oh: Semantic Stack and Parse Stack have diverged"<<endl;
+            display_err("Uh oh: Semantic Stack and Parse Stack have diverged");
         }
     }
     reverse(tmp.begin(), tmp.end());
@@ -61,10 +69,10 @@ vector<astnode*> Parser::removeFromStack(int numSym) {
 void Parser::doReduce(int next) {
     Production X = prod[abs(next)];
     if (debug_noise)
-        cout<<"REDUCE "<<nonTermAsStr[X.lhs-DOLLARACCEPT]<<endl;
+        debug_log("REDUCE "+string(nonTermAsStr[X.lhs-DOLLARACCEPT])+"\n");
     vector<astnode*> tmp = removeFromStack(X.rhs.size());
     if (!X.actsym.empty()) {
-        if (debug_noise) cout<<"And do: "<<X.actsym<<endl;
+        if (debug_noise) debug_log("And do: "+X.actsym+"\n");
         string f = X.actsym.substr(1);
         semStack.push(actions.at(f)(tmp));
         if (debug_noise) preorder(semStack.top(), 1);
@@ -83,7 +91,7 @@ void Parser::doReduce(int next) {
 }
 
 void Parser::printCurrent(int state_num, Token& T) {
-    cout<<"[ state: "<<state_num<<"][ token: "<<tokenStr[T.getSymbol()]<<"]"<<endl;
+    debug_log("[ state: "+to_string(state_num)+"][ token: "+tokenStr[T.getSymbol()]+"]\n");
 }
 
 astnode* Parser::cleanUpAndAccept() {
@@ -140,8 +148,8 @@ astnode* Parser::parse(vector<Token>& tok, CharBuffer* buff) {
         int curr_state = st.top();
         int action = getNext(actTab, curr_state, curr_token.getSymbol());
         if (action == PARSE_ERR) {
-            cout<<"Syntax error at line "<<curr_token.line()<<":"<<curr_token.column()<<" - "<<curr_token.getString()<<endl;
-            cout<<"\t '"<<buff->getLine()<<"'"<<endl;
+            display_err("Syntax error at line "+to_string(curr_token.line())+":"+to_string(curr_token.column())+" - "+curr_token.getString());
+            display_err("\t '" + buff->getLine() + "'");
             is_parsing = panicRecovery(curr_state, action, curr_token);
             did_panic = true;
         } else {

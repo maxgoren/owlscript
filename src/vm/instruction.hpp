@@ -8,7 +8,9 @@ enum VMInstruction {
     ldglobal, ldlocal,
     ldupval, ldaddr, 
     stglobal, stlocal, 
-    stupval, stfield, 
+    stupval, stfield,
+    ldupval1,ldupval2,
+    stupval1,stupval2, 
     stidx, dup,
     tcall, call, retval, 
     entblk, retblk, file_open,file_close,
@@ -20,7 +22,7 @@ enum VMInstruction {
 };
 
 static const string instrStr[] = { "ldrand", "ldconst", "ldfield", "ldidx", "ldglobal", "ldlocal", "ldupval", "ldaddr", 
-                     "stglobal", "stlocal", "stupval", "stfield", "stidx", "dup", "tcall", "call", "retval", "entblk", "retblk", "fopen", "fclose",
+                     "stglobal", "stlocal", "stupval", "stfield", "ldupval1","ldupval2","stupval1","stupval2", "stidx", "dup", "tcall", "call", "retval", "entblk", "retblk", "fopen", "fclose",
                      "jump", "brf", "incr", "decr","inclocal", "incglobal", "incupval", "declocal", "decglobal", "decupval", "floorval","sqrtval","toint", "binop", "unop","defun", "retfun", "mkclosure", "invoke", "defstruct", "endstruct", "mkstruct", 
                      "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkhmap", "dict_fast_insert", "print", "newline", "nop", "halt"};
 
@@ -32,12 +34,13 @@ enum VMOperators {
 };
 
 struct Instruction {
+    int cpos;
     VMInstruction op;
     StackItem operand[3];
-    Instruction(VMInstruction instr, StackItem val, StackItem val2, StackItem val3) : op(instr) { operand[0] = val; operand[1] = val2; operand[2] = val3; } 
-    Instruction(VMInstruction instr, StackItem val, StackItem val2) : op(instr) { operand[0] = val; operand[1] = val2; }
-    Instruction(VMInstruction instr, StackItem val) : op(instr) { operand[0] = val; }
-    Instruction(VMInstruction instr = halt) : op(instr) { }
+    Instruction(VMInstruction instr, StackItem val, StackItem val2, StackItem val3) : op(instr) { operand[0] = val; operand[1] = val2; operand[2] = val3; cpos = 0; } 
+    Instruction(VMInstruction instr, StackItem val, StackItem val2) : op(instr) { operand[0] = val; operand[1] = val2;  cpos = 0; }
+    Instruction(VMInstruction instr, StackItem val) : op(instr) { operand[0] = val; cpos = 0; }
+    Instruction(VMInstruction instr = halt) : op(instr) { cpos = 0; }
 };
 
 #endif

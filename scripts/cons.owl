@@ -1,0 +1,34 @@
+class Cell {
+    let car;
+    let cdr;
+};
+
+def cons(let a, let b) {
+    let head := a;
+    let rest := b;
+    def ca() {
+        return head;
+    }
+    def cd() {
+        return rest;
+    }
+    def dispatch(let w) {
+        if (w == "car") {
+            return ca;
+        }
+        if (w == "cdr") {
+            return cd;
+        }
+    } 
+    return dispatch;
+}
+
+let a := cons(2, cons(3, cons(4, nil)));
+println a("car")();
+println a("cdr")()("car")();
+println a("cdr")()("cdr")()("car")();
+
+let b := new Cell(2, new Cell(3, new Cell(4, nil)));
+println b.car;
+println b.cdr.car;
+println b.cdr.cdr.car;

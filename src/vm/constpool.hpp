@@ -31,6 +31,7 @@ class ConstPool {
         StackItem& fetchBuiltIn(int idx);
         StackItem& fetchMethod(int indx, string objName);
         unordered_map<string, int>& builtIns();
+        void print();
         int size();
 };
 

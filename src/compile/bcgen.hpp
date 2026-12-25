@@ -19,7 +19,7 @@ class  ByteCodeGenerator {
         STBuilder sr;
         VM* vmptr;
         int scopeLevel();
-        void emit(Instruction inst);
+        void emit(Instruction inst, int lno);
         int skipEmit(int numSpaces);
         void skipTo(int loc);
         void restore();

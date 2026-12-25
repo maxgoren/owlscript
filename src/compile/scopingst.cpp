@@ -36,7 +36,7 @@ int BlockScope::size() {
 
 void BlockScope::insert(string name, SymbolTableEntry st) {
     if (n >= TABLE_SIZE) {
-        cout<<"Error: scope full."<<endl;
+        display_err("Error: scope full.");
     }
 
     int idx = stringhash(name, TABLE_SIZE);
@@ -108,10 +108,10 @@ void ScopingST::openObjectScope(string name) {
         if (currentScope->find(name).type == CLASSVAR) {
             BlockScope* ns = currentScope->find(name).scope;
             currentScope = ns;
-            if (noisey) cout<<"Rentered Object scope for "<<name<<endl;
+            if (noisey) debug_log("Rentered Object scope for "+name+"\n");
         }
     } else {
-        if (noisey) cout<<"Created object scope for "<<name<<endl;
+        if (noisey) debug_log("Created object scope for "+name+"\n");
         BlockScope* ns = new BlockScope(currentScope, name);
         ClassObject* obj = new ClassObject(name, ns);
         ns->is_class = true;
@@ -127,7 +127,7 @@ void ScopingST::openObjectScope(string name) {
 
 void ScopingST::copyObjectScope(string instanceName, string objName) {
     if (objectDefs.find(objName) == objectDefs.end()) {
-        cout<<"Attempted to instantiate Unknown class '"<<objName<<"'"<<endl;
+        display_err("Attempted to instantiate Unknown class '"+objName+"'\n");
     } else {
         currentScope->insert(instanceName, SymbolTableEntry(instanceName, nextAddr(), objectDefs[objName]->cpIdx, CLASSVAR, depth(currentScope)+1));
     }
@@ -135,12 +135,12 @@ void ScopingST::copyObjectScope(string instanceName, string objName) {
 
 void ScopingST::openFunctionScope(string name, int L1) {
     if (currentScope->find(name) != currentScope->end()) {
-       if (noisey) cout<<"Ropened function scope for "<<name<<endl;
+       if (noisey) debug_log("Ropened function scope for "+name+"\n");
         BlockScope* ns = currentScope->find(name).scope;
         constPool->get(currentScope->find(name).constPoolIndex).asObject()->asClosure()->func.start_ip = L1;
         currentScope = ns;
     } else {
-        if (noisey) cout<<"Created Function Scope for "<<name<<endl;
+        if (noisey) debug_log("Created Function scope for "+name+"\n");
         BlockScope*  ns = new BlockScope(currentScope, name);
         ns->is_class = false;
         bool in_class = currentScope->is_class;
@@ -159,25 +159,25 @@ void ScopingST::openFunctionScope(string name, int L1) {
 
 void ScopingST::closeScope() {
     if (currentScope != nullptr && currentScope->getEnclosing() != nullptr) {
-        if (noisey) cout<<"Closed scope."<<endl;
+        if (noisey) debug_log("Closed scope.\n");
         currentScope = currentScope->getEnclosing();
     }
 }
 void ScopingST::insert(string name) {
     if (currentScope->find(name) == currentScope->end()) {
         currentScope->insert(name, SymbolTableEntry(name, nextAddr(), depth(currentScope)));
-        if (noisey) cout<<"Inserted: "<<name<<endl;
+        if (noisey) debug_log("Inserted: "+name+"\n");
     } else {
-        if (noisey) cout<<name<<" already exists in current scope"<<endl;
+        if (noisey) debug_log(name+" already exists in current scope\n");
     }
 }
 void ScopingST::insert(string name, int cpidx) {
     if (currentScope->find(name) == currentScope->end()) {
         int addr = nextAddr();
         currentScope->insert(name, SymbolTableEntry(name,addr, cpidx, FUNCVAR,depth(currentScope)));
-        if (noisey) cout<<"Inserted: "<<name<<endl;
+        if (noisey) debug_log("Inserted: "+name+"\n");
     } else {
-        if (noisey) cout<<name<<" already exists in current scope"<<endl;
+        if (noisey) debug_log(name+" already exists in current scope\n");
     }
 }
 bool ScopingST::existsInScope(string name) {
@@ -192,7 +192,7 @@ void ScopingST::makeReady(string name) {
         auto t = x->find(name);
         if (t != x->end() && t.isReady == false) {    
             x->find(name).isReady = true;        
-            if (noisey) cout<<"Marked "<<name<<" as ready"<<endl;
+            if (noisey) debug_log("Marked "+name+" as ready\n");
             return;
         }
         x = x->getEnclosing();
@@ -265,8 +265,8 @@ void ScopingST::printST(BlockScope* s, int d) {
     for (auto it = s->iter(); !it.done(); it.next()) {
         auto m = it.get();
         if (m.type != NONE) {
-            for (int i = 0; i < d; i++) cout<<"  ";
-            cout<<m.name<<":  addr: "<<m.addr<<", depth: "<<m.depth<<endl;
+            indent(d);
+            debug_log(m.name+":  addr: "+to_string(m.addr)+", depth: "+to_string(m.depth)+"\n");
             if (m.type == 2) {
                 printST(m.scope, d+1);
             } else if (m.type == 3) {

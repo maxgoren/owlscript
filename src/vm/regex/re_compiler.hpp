@@ -294,12 +294,10 @@ NFA makeZeorOrOne(NFA a) {
         void trav(re_ast* node) {
             if (node != nullptr) {
                 if (node->type == LITERAL) {
-                    //cout<<"Making Character State: "<<node->c<<endl;
                     st.push(makeAtomic(node->c));
                 } else if (node->type == CHCLASS) {
                     st.push(makeCharClass(node->ccl));
                 } else {
-                    //cout<<"Building Operator Machine: "<<node->c<<endl;
                     switch (node->c) {
                         case '|': {
                             trav(node->left);

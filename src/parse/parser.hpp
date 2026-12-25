@@ -1,8 +1,6 @@
 #ifndef lr_parser_hpp
 #define lr_parser_hpp
-#include <iostream>
-#include <functional>
-#include <algorithm>
+#include <memory>
 #include <stack>
 #include <climits>
 #include "actions.hpp"
@@ -12,6 +10,8 @@
 using namespace std;
 
 const static int PARSE_ERR = INT_MIN;
+struct ASTDeleter;
+using ASTPtr = unique_ptr<astnode*, ASTDeleter>;
 
 class Parser {
     private:

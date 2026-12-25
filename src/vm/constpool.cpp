@@ -124,6 +124,12 @@ StackItem& ConstPool::fetchBuiltIn(int indx) {
     return data[n];
 }
 
+void ConstPool::print() {
+    for (int i = 1; i <= n; i++) {
+        cout<<i<<": {"<<data[i].toString()<<"}"<<endl;
+    }
+}
+
 
 StackItem& ConstPool::get(int indx) {
     return data[indx];

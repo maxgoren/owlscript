@@ -214,9 +214,13 @@ unsigned  int StackItem::hashCode(int M) const {
     return 1337 % M;
 }
 const int StackItem::asInt() const {
+    if (type == NUMBER)
+        return (int)numval;
     return intval;
 }
 const double StackItem::asDouble() const {
+    if (type == INTEGER) 
+        return (double)intval;
     return numval;
 }
 const bool StackItem::asBool() const {

@@ -73,7 +73,7 @@ class Compiler {
                 }
             }
             state = ERROR;
-            cout<<"\n[X] Parser Error."<<endl;
+            display_err("\n[X] Parser Error.");
             return {halt};
         }
 };

@@ -3,6 +3,7 @@
 #include "callframe.hpp"
 #include "heapitem.hpp"
 #include "ds/hashtable.hpp"
+#include "../util/console_log.hpp"
 using namespace std;
 
 class GCAllocator {
@@ -71,7 +72,7 @@ class GCAllocator {
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 delete m;
             }
-            cout<<" [GC] Final Sweep: "<<l<<" live items freed, and "<<fa+f<<" free list items."<<endl;
+            debug_log(" [GC] Final Sweep: "+to_string(l)+" live items freed, and "+to_string(fa+f)+" free list items.\n");
         }
         void recycle(ActivationRecord* ar) {
             if (ar == nullptr)

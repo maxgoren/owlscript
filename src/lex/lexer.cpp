@@ -84,7 +84,6 @@ vector<Token> Lexer::lex(CharBuffer* buff) {
         Token next = nextToken();
         if (next.getSymbol() != TK_EOI) {
             tokens.push_back(next);
-            //cout<<"Recognized: {"<<tokens.back().line()<<":"<<tokens.back().column() <<"'"<<tokenStr[next.getSymbol()]<<","<<tokens.back().getString()<<"'}"<<endl;
         } else {
             buffer->advance();
         }

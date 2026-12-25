@@ -1,0 +1,9 @@
+class Cell {
+    let car;
+    let cdr;
+};
+
+let b := new Cell(2, new Cell(3, new Cell(4, nil)));
+println b.car;
+println b.cdr.car;
+println b.cdr.cdr.car;

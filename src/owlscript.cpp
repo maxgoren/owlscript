@@ -14,6 +14,10 @@ void printVersion() {
     printf("Owlscript v%d.%d%c, (c) 2026 MaxGCoding.com\n", MAJOR_VER, MINOR_VER, RELEASE_VER);
 }
 
+void prompt(unsigned int& lno) {
+    cout<<"Owlscript("<<lno++<<")> ";
+}
+
 void compileAndRun(CharBuffer* buff, int verbosity, bool doOpt, vector<string> args) {
     VM vm;
     Compiler compiler(verbosity, vm.getConstPool());
@@ -41,17 +45,19 @@ void repl(int vb, bool doOpt, vector<string> args) {
     unsigned int lno = 0;
     string input;
     printVersion();
-    cout<<"Owlscript("<<lno++<<")> ";
+    prompt(lno);
     while (getline(cin, input)) {
         if (input == ".exit" || input == ".quit" || input == "^D") {
             break;
         } else if (input.empty()) {
+            prompt(lno);
+            continue;
         } else {
             sb.init(input);
             vector<Instruction> code = compiler.compile(&sb, false, doOpt, args);
             vm.run(code, vb);
         }
-        cout<<"Owlscript("<<lno++<<")> ";
+        prompt(lno);
     }
 }
 
@@ -86,13 +92,15 @@ int main(int argc, char* argv[]) {
         }
         if (argv[1][0] == '-') {
             bool doOpt = has_flag(argv[1], 'o');
-            switch (argv[1][1]) {
-                case 'e': runCommand(argv[2], verbosityLevel(argv[1]), doOpt); break;
-                case 'f': runScript(argv[2], verbosityLevel(argv[1]), doOpt, args); break;
-                default: 
-                    repl(verbosityLevel(argv[1]), argv[1][0] == '-' && argv[1][1] == 'o', args);
-                break;
+            if (has_flag(argv[1], 'e')) {
+                runCommand(argv[2], verbosityLevel(argv[1]), doOpt);
+            } else if (has_flag(argv[1], 'f')) {
+                runScript(argv[2], verbosityLevel(argv[1]), doOpt, args);
+            } else {
+                repl(verbosityLevel(argv[1]), doOpt, args);
             }
+        } else {
+            repl(0, false, args);
         }
     }
     return 0;

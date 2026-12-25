@@ -1,6 +1,7 @@
 #ifndef IndexedList_hpp
 #define IndexedList_hpp
-#include "../stackitem.hpp"
+#include "../stackitem.hpp" 
+#include "../../util/console_log.hpp"
 
 class IndexedList;
 
@@ -92,15 +93,19 @@ class IndexedList {
             return data[getIndex(count-1)];
         }
         StackItem pop_front() {
+            if (count == 0) {
+                display_err("Error: list is empty.");
+                return StackItem();
+            }
             auto ret = data[fp++];
             if (fp >= maxN) fp = 0;
             count--;
             return ret;
         }
         StackItem pop_back() {
-            if (bp <= 0) bp = maxN - 1;
+            if (bp == 0) bp = maxN;
             count--;
-            return data[bp--];
+            return data[++bp];
         }
         void push_front(StackItem item) {
             if (count == maxN) grow();

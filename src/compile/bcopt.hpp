@@ -2,11 +2,11 @@
 #define bcopt_hpp
 #include <iomanip>
 #include <iostream>
-#include <map>
 #include <set>
 #include <list>
 #include <vector>
 #include "scopingst.hpp"
+#include "../util/console_log.hpp"
 #include "../vm/instruction.hpp"
 using namespace std;
 
@@ -62,7 +62,7 @@ class ByteCodeOptimizer {
             for (int i = 0; i < leader_idx.size()-1; i++) {
                 blocks.push_back({i, leader_idx[i], leader_idx[i+1]-1});
                 if (loud) {
-                    cout<<blocks.back().block_no<<": "<<blocks.back().start_index<<" - "<<blocks.back().end_index<<", "<<funclev<<endl;
+                    debug_log(to_string(blocks.back().block_no)+": "+to_string(blocks.back().start_index)+" - "+to_string(blocks.back().end_index)+", "+to_string(funclev) + "\n");
                 }
                 for (int j = blocks.back().start_index; j <= blocks.back().end_index; j++) {
                     switch (codepage[j].op) {
@@ -185,19 +185,19 @@ class ByteCodeOptimizer {
                     dfs(nx, d+1, seen);
             }
             if (loud) {
-                for (int i = 0; i < d; i++) cout<<" ";
-                cout<<block->block_no<<" ("<<block->start_index<<" - "<<block->end_index<<")"<<endl;
+                indent(d);
+                debug_log(to_string(block->block_no)+" ("+to_string(block->start_index)+" - "+to_string(block->end_index)+")\n");
             }
             rpo.push_front(block);
         }
         void visit_dfs(BasicBlock* block, set<BasicBlock*>& seen) {
             if (loud)
-                cout<<"DFS: \n";
+                debug_log("DFS: \n");
             rpo.clear();
             seen.clear();
             dfs(block, 0, seen);
             if (loud)
-                cout<<"-----------\n";
+                debug_log("-----------\n");
         }
         void scheduleInstructions(vector<Instruction>& codepage, ScopingST& st) {
             vector<int> idx_old_to_new(codepage.size(), 0);
@@ -227,8 +227,9 @@ class ByteCodeOptimizer {
                     }
                     new_leaders.insert(idx_old_to_new[b->start_index]);
                     if (loud) {
-                        cout<<b->block_no<<": ("<<b->start_index<<" - "<<b->end_index<<") -> (";
-                        cout<<ns<<" - "<<reordered.size()-1<<")"<<endl;
+                        debug_log("New block mapping on block ");
+                        debug_log(to_string(b->block_no)+": ("+to_string(b->start_index)+" - "+to_string(b->end_index)+") -> (");
+                        debug_log(to_string(ns)+" - "+to_string(reordered.size()-1)+")\n");
                     }
                 }
             }
@@ -331,7 +332,7 @@ class ByteCodeOptimizer {
                 }
             }
             if (loud) {
-                cout<<"De-NOP pass"<<endl;
+                debug_log("De-NOP & First Re-Target Pass:\n");
             }
             removeNopsAndRenumber(reordered, st, idxmap);
         }
@@ -344,7 +345,7 @@ class ByteCodeOptimizer {
                     int newTarget = idx_old_to_new[reordered[i].operand[0].asInt()];
                     if (newTarget != i+1) {
                         if (loud) {
-                            cout<<"Retargeting "<<i<<" From "<<reordered[i].operand[0].asInt()<<" to "<<newTarget<<endl;
+                            debug_log("Re-targeting @ "+to_string(i)+" From "+reordered[i].operand[0].toString()+" to "+to_string(newTarget) + "\n");
                         }
                         reordered[i].operand[0].setInt(newTarget);
                     }
@@ -352,7 +353,7 @@ class ByteCodeOptimizer {
                 final_order[i] = j;
                 if (reordered[i].op == nop) {
                     if (loud) {
-                        cout<<"De-NOPing at "<<i<<endl;
+                        debug_log("Removing NOP @ " + to_string(i) + "\n");
                     }
                     i++;
                     didnop = true;
@@ -366,7 +367,7 @@ class ByteCodeOptimizer {
                 final_order.resize(j);
                 retargetConstPoolObjects(st.getConstPool(), idx_old_to_new, final_order);
                 if (loud) {
-                    cout<<"\nRetarget Pass:\n---------------\n";
+                    debug_log("\nRetarget Pass:\n---------------\n");
                 }
                 removeNopsAndRenumber(reordered, st, final_order);
             }
@@ -415,7 +416,8 @@ class ByteCodeOptimizer {
             scheduleInstructions(codepage, st);
             int finishing = codepage.size();
             if (loud) {
-                cout<<starting<<" -> "<<finishing<<" instructions. ("<< (1-((double)finishing/(double)starting))*100<<"% reduction)"<<endl;
+                double percent_reduced = (1-((double)finishing/(double)starting))*100;
+                debug_log(to_string(starting)+" -> "+to_string(finishing)+" instructions. ("+ to_string(percent_reduced)+"% reduction)\n");
             }
         }
 };

@@ -29,7 +29,7 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
     cs = BUILD_ST;
     if (!symTable.existsInScope("file_open")) {
         if (noisey) {
-            cout<<"Initializing Built-in functions."<<endl;
+            debug_log("Initializing Built-in functions.\n");
         }
         sr.initializePrimitives(&symTable, args);
     }
@@ -38,12 +38,12 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
     genCode(n, false);
     auto hasMain = symTable.lookup("main");
     if (hasMain.addr != -1) {
-        emit(Instruction(ldglobal, hasMain.addr));
-        emit(Instruction(call, hasMain.constPoolIndex, 0, -1));
+        emit(Instruction(ldglobal, hasMain.addr), n->token.line());
+        emit(Instruction(call, hasMain.constPoolIndex, 0, -1), n->token.line());
     }
     if (!isImport && doOpt) {
         if (noisey) {
-            cout<<"Pre-opt: ";
+            debug_log("Pre-optimization: \n");
             printByteCode();
         }
         optimize();
@@ -109,13 +109,14 @@ int ByteCodeGenerator::scopeLevel() {
     return symTable.depth();
 }
 
-void ByteCodeGenerator::emit(Instruction inst) {
+void ByteCodeGenerator::emit(Instruction inst, int lno) {
     if (cpos+1 == code.max_size()) {
         code.push_back(inst);
         cpos = code.size()-1;
     } else {
         code[cpos++] = inst;
     }
+    code[cpos-1].cpos = lno;
     if (cpos > highCI)
         highCI = cpos;
 }
@@ -136,35 +137,33 @@ void ByteCodeGenerator::restore() {
 void ByteCodeGenerator::printOperand(StackItem& operand) {
     switch (operand.type) {
         case INTEGER:
-        case NUMBER: cout<<operand.toString(); break;
-        default: cout<<"."; break;
+        case NUMBER: debug_log(operand.toString()); break;
+        default: debug_log("."); break;
     }
 }
 
 void ByteCodeGenerator::printByteCode() {
-    cout<<"Bytecode: "<<endl;
+    debug_log("Bytecode: \n");
     int addr = 0;
     for (int i = 0; i < code.size(); i++) {
         auto m = code[i];
         cout<<setw(2)<<addr<<": [0x"<<setw(2)<<m.op<<" "<<instrStr[m.op]<<" ";
         printOperand(m.operand[0]);
-        cout<<" ";
+        debug_log(" ");
         printOperand(m.operand[1]);
-        cout<<" ]"<<endl;
+        debug_log(" ]\n");
         if (m.op == halt && code[i+1].op == halt)
             break;
         addr++;
     }
-    cout<<"----------------\n";
-    cout<<"Symbol table: "<<endl;
+    debug_log("----------------\n");
+    debug_log("Symbol table: \n");
     symTable.print();
-    cout<<"----------------"<<endl;
+    debug_log("----------------\n");
 }
 
 void ByteCodeGenerator::printConstPool() {
-    cout<<"Constant Pool: "<<endl;
-    for (int i = 1; i <= symTable.getConstPool()->size(); i++) {
-        cout<<i<<": {"<<symTable.getConstPool()->get(i).toString()<<"}"<<endl;
-    }
-    cout<<"-------------------"<<endl;
+    debug_log("Constant Pool: \n");
+    symTable.getConstPool()->print();
+    debug_log("----------------\n");
 }

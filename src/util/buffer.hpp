@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include "console_log.hpp"
 using namespace std;
 
 class CharBuffer {
@@ -89,7 +90,7 @@ class FileStringBuffer : public CharBuffer {
         bool read(std::string fname) {
             ifstream gfile(fname, ios::in);
             if (!gfile.is_open()) {
-                cout<<"Couldnt open "<<fname<<endl;
+                display_err("Couldnt open "+fname);
                 return false;
             }
             string buff;
@@ -165,14 +166,14 @@ class FileStringBuffer : public CharBuffer {
             }
         }
         char get() {
-            if (line_pos == -1)
+            if (line_pos == -1 || line_pos >= lines.size())
                 return 0;
-            return lines[line_pos][str_pos];
+            return line_pos < lines.size() && str_pos < lines[line_pos].size() ? lines[line_pos][str_pos]:0;
         }
         bool done() {
             if (line_pos == -1)
                 return true;
-            return line_pos == lines.size()-1 && str_pos == lines[line_pos].size();
+            return line_pos >= lines.size()-1 && str_pos >= lines[line_pos].size();
         }
         bool readFile(string fname) {
             return read(fname);

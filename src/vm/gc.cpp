@@ -106,7 +106,7 @@ void GarbageCollector::sweep() {
     alloc.setLiveItems(nextGen.next, ltn);
     const unsigned long a = (((ltn_ar*AR_SIZE)+((ltn-ltn_ar)*ITEM_SIZE)));
     GC_LIMIT = std::max(GC_MIN_BYTES, 2*a);
-    cout<<" [GC] "<<frd<<" items freed, "<<ltn<<" still reachable with "<<ltn_ar<<" of them AR's"<<endl;
+    debug_log(" [GC] "+to_string(frd)+" items freed, "+to_string(ltn)+" still reachable with "+to_string(ltn_ar) + " of them AR's\n");
     run_count++;
 }
 

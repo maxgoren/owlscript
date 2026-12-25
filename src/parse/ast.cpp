@@ -1,14 +1,18 @@
 #include "ast.hpp"
+#include "../util/console_log.hpp"
+
+
 
 void preorder(astnode* node, int d) {
     if (node != nullptr) {
-        for (int i = 0; i < d; i++) cout<<" ";
-        cout<<"[";
+        indent(d);
+        string treenode = "[";
         switch (node->kind) {
-            case EXPRNODE: cout<<exprTypeStr[node->expr]; break;
-            case STMTNODE: cout<<stmtTypeStr[node->stmt]; break;
+            case EXPRNODE: treenode += exprTypeStr[node->expr]; break;
+            case STMTNODE: treenode += stmtTypeStr[node->stmt]; break;
         }
-        cout<<"] "<<node->token.getString()<<endl;
+        treenode += "] " + node->token.getString() + "\n";
+        debug_log(treenode);
         preorder(node->left, d + 1);
         preorder(node->right, d + 1);
         preorder(node->next, d);

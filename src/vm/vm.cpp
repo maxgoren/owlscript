@@ -3,7 +3,7 @@
 #include "../compile/scopingst.hpp"
 #include "../vm/alloc.hpp"
 #include "../vm/ds/hashtable.hpp"
-
+#include "../util/console_log.hpp"
 void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
@@ -56,17 +56,18 @@ void VM::run(const vector<Instruction>& cp, int verbosity) {
         Instruction inst = fetch();
         if (verbosity > 1) {
             printInstruction(inst);
-            cout<<"----------------"<<endl;
+            debug_log("----------------\n");
         }
         execute(inst);
         if (verbosity > 1) {
-            cout<<"----------------"<<endl;                
+            debug_log("----------------\n");
             printOperandStack();
         }
         if (verbosity > 2) {
             printCallStack();
         }
-        if (verbosity > 1) cout<<"================"<<endl;
+        if (verbosity > 1)             
+            debug_log("----------------\n");
     }
     collector.run(callstk, opstk, sp, &constPool);
 }
@@ -105,6 +106,13 @@ void VM::push(const StackItem& item) {
 StackItem VM::pop() {
     return opstk[sp--];
 } 
+
+StackItem VM::runtimeError(string errstr, StackItem retval) {
+    display_err(errstr);
+    stackTrace();
+    return retval;
+}
+
 
 long VM::registerFile(unique_ptr<fstream> file) {
     long id = next_file_handle++;
@@ -167,7 +175,7 @@ void VM::closeBlock() {
     if (collector.ready()) {
         collector.run(callstk, opstk, sp, &constPool);
     }
-    if (verbLev > 1) cout<<"Leaving scope."<<endl;
+    if (verbLev > 1) debug_log("Leaving scope.");
 }
 
 void VM::tailCall(const Instruction& inst) {
@@ -233,9 +241,8 @@ void VM::invokeMethod(const Instruction& inst) {
         string objName = top(numArgs).asObject()->object->name;
         auto as_this = top(numArgs);
         auto item = constPool.fetchMethod(idx, objName);
-        push(item);
-        if (opstk[sp].type == OBJECT && opstk[sp].asObject()->type == CLOSURE) {
-            Closure* close = pop().asObject()->closure;
+        if (item.type == OBJECT && item.asObject()->type == CLOSURE) {
+            Closure* close = item.asObject()->closure;
             callstk = alloc.alloc(numArgs, inst.operand[0].asInt(), ip, callstk, close->env);
             if (collector.ready()) {
                 collector.run(callstk, opstk, sp, &constPool);
@@ -261,8 +268,20 @@ void VM::invokeMethod(const Instruction& inst) {
             popList();
         } else if (fieldPart == "empty") {
             listEmpty();
+        } else if (fieldPart == "shift") {
+            shiftList();
+        } else {
+            callProcedure(inst);
         }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASHMAP) {
+        string fieldPart = *(constPool.get(idx).asObject()->strval);
+        if (fieldPart == "size") {
+            listLength();
+            return;
+        } else if (fieldPart == "empty") {
+            listEmpty();
+            return;
+        }
         StackItem item = constPool.fetchBuiltIn(idx);
         if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
             PrimFunc fn = item.asObject()->asBuiltin()->func;
@@ -306,14 +325,14 @@ void VM::storeGlobal(const Instruction& inst) {
 
 void VM::loadGlobal(const Instruction& inst) {
     if (verbLev > 1)
-        cout<<"Load "<<globals->locals[inst.operand[0].asInt()].toString()<<" from "<<(inst.operand[0].asInt())<<endl;
+        debug_log(("Load " + globals->locals[inst.operand[0].asInt()].toString() + " from " + to_string(inst.operand[0].asInt())));
     push(globals->locals[inst.operand[0].asInt()]);
 }
 
 void VM::loadLocal(const Instruction& inst) {
     push(callstk->locals[inst.operand[0].asInt()]);
     if (verbLev > 1)
-        cout<<"loaded local: "<<opstk[sp].toString()<<endl;
+        debug_log("loaded local: " + opstk[sp].toString());
 } 
 
 StackItem& VM::getUpValue(int depth, int addr) {
@@ -324,7 +343,7 @@ StackItem& VM::getUpValue(int depth, int addr) {
 void VM::loadUpval(const Instruction& inst) {
     push(getUpValue(inst.operand[1].asInt(), inst.operand[0].asInt()));
     if (verbLev > 1)
-        cout<<"loaded Upval: "<<opstk[sp].toString()<<"from "<<inst.operand[0].asInt()<<" of scope "<<(inst.operand[1].asInt())<<endl;
+        debug_log("Loaded upval from " + inst.operand[1].toString() + " in scope " + inst.operand[0].toString());
 } 
 
 void VM::storeLocal(const Instruction& inst) {
@@ -332,14 +351,43 @@ void VM::storeLocal(const Instruction& inst) {
     StackItem val = pop();
     callstk->locals[addr] = val;
     if (verbLev > 1)
-        cout<<"Stored local at "<<addr<<endl;
+        debug_log("Stored local at "+to_string(addr));
 }
 
 void VM::storeUpval(const Instruction& inst) {
     int addr = inst.operand[0].asInt();
     walkChain(inst.operand[1].asInt())->locals[addr] = pop();
     if (verbLev > 1)
-        cout<<"Stored upval at "<<addr<<" in scope "<<(inst.operand[0].asInt())<<endl;
+        debug_log("Stored upval at " + to_string(addr) + " in scope " + inst.operand[0].toString());
+}
+
+void VM::ldfastUpval1(const Instruction& inst) {
+    if (callstk->access != nullptr) {
+        push(callstk->access->locals[inst.operand[0].asInt()]);
+    } else {
+        error("Invalid Environment", false);
+    }
+}
+void VM::ldfastUpval2(const Instruction& inst) {
+    if (callstk->access != nullptr && callstk->access->access != nullptr) {
+        push(callstk->access->access->locals[inst.operand[0].asInt()]);
+    } else {
+        error("Invalid Environment", false);
+    }
+}
+void VM::stfastUpval1(const Instruction& inst) {
+    if (callstk->access != nullptr) {
+        callstk->access->locals[inst.operand[0].asInt()] = pop();
+    } else {
+        error("Invalid Environment", false);
+    }
+}
+void VM::stfastUpval2(const Instruction& inst) {
+    if (callstk->access != nullptr && callstk->access->access != nullptr) {
+        callstk->access->access->locals[inst.operand[0].asInt()] = pop();
+    } else {
+        error("Invalid Environment", false);
+    }
 }
 
 void VM::makeList(const Instruction& inst) {
@@ -471,11 +519,21 @@ void VM::popList() {
         push(t);
     }
 }
+void VM::shiftList() {
+    if (top().type == OBJECT && top().asObject()->type == LIST) {
+        StackItem t = top().asObject()->asList()->back();
+        top().asObject()->asList()->pop_back();
+        pop();
+        push(t);
+    }
+}
 void VM::listEmpty() {
     if (top().type == OBJECT && top().asObject()->type == LIST)
                 top() = ((bool)top().asObject()->asList()->empty());
     if (top().type == OBJECT && top().asObject()->type == STRING)
         top() = ((bool)top().asObject()->strval->empty());
+    if (top().type == OBJECT && top().asObject()->type == HASHMAP)
+        top() = ((bool)top().asObject()->asDict()->empty());
 }
 
 void VM::listLength() {
@@ -483,6 +541,8 @@ void VM::listLength() {
         top() = ((double)top().asObject()->asList()->size());
     if (top().type == OBJECT && top().asObject()->type == STRING)
         top() = ((double)top().asObject()->strval->size());
+    if (top().type == OBJECT && top().asObject()->type == HASHMAP)
+        top() = ((double)top().asObject()->asDict()->size());
 }
 
 void VM::makeRange() {
@@ -649,12 +709,16 @@ void VM::execute(const Instruction& inst) {
         case halt:      { haltvm(); } break;
         case stglobal:  { storeGlobal(inst); } break;
         case stupval:   { storeUpval(inst); } break;
+        case stupval1:  { stfastUpval1(inst); } break;
+        case stupval2:  { stfastUpval2(inst); } break;
         case stlocal:   { storeLocal(inst); } break;
         case stidx:     { storeIndexed(inst); } break;
         case stfield:   { storeField(inst); } break;
         case ldconst:   { loadConst(inst); } break;
         case ldglobal:  { loadGlobal(inst); } break;
         case ldupval:   { loadUpval(inst); } break;
+        case ldupval1:  { ldfastUpval1(inst); } break;
+        case ldupval2:  { ldfastUpval2(inst); } break;
         case ldlocal:   { loadLocal(inst); } break;
         case ldfield:   { loadField(inst); } break;
         case ldidx:     { loadIndexed(inst); } break;
@@ -687,26 +751,28 @@ const Instruction& VM::fetch() {
     return ip < codePage.size() && ip > -1 ? codePage[ip++]:haltSent;
 }
 void VM::printInstruction(const Instruction& inst) {
-    cout<<"Instrctn: "<<ip<<": [0x0"<<inst.op<<"("<<instrStr[inst.op]<<"), "<<inst.operand[0].toString()<<","<<inst.operand[1].toString();
-    cout<<"]  \n";
+    string instrstr = " [0x0"+to_string(inst.op)+"("+instrStr[inst.op]+") ";
+    instrstr += (inst.operand[0].type == NIL ? " - ":inst.operand[0].toString());
+    instrstr += (inst.operand[1].type == NIL ? " - ":inst.operand[1].toString()) + "]\n";
+    debug_log(instrstr);
 }
 void VM::printOperandStack() {
-    cout<<"Operands:  ";
+    debug_log("Operands:  ");
     for (int i = 0; i <= sp; i++) {
-        cout<<i<<": ["<<opstk[i].toString()<<"] ";
+        debug_log(to_string(i)+": ["+opstk[i].toString()+"] ");
     }
-    cout<<endl;
+    debug_log("\n");
 }
 void VM::printCallStack() {
-    cout<<"Callstack: \n";
+    debug_log("Callstack: \n");
     auto x = callstk;
     int i = 0;
     while (x != nullptr) {
-        cout<<"\t   "<<i++<<": [ ";
+        debug_log("\t   "+to_string(i++)+": [ ");
         for (int j = 1; j <= 5; j++) {
             cout<<(j)<<": "<<"{"<<x->locals[j].toString()<<"}, ";
         }
-        cout<<"]"<<endl;
+        debug_log("]\n");
         x = x->control;
     }            
     
@@ -715,15 +781,15 @@ void VM::printCallStack() {
 void VM::stackTrace() {
     for (auto x = callstk; x; x = x->control) {
         auto t = constPool.get(x->cp_index);
-        if (x->control) cout<<"["<<t.toString()<<"] ";
-        else cout<<"[(global)] "<<endl;
-        if (x->ret_addr-1 > 0)
-            printInstruction(codePage[x->ret_addr-1]);
+        if (x->control) {
+            debug_log("Came from line " + to_string(codePage[x->ret_addr].cpos+1) + ": [" + t.toString() + "] ");
+            printInstruction(codePage[x->ret_addr]);
+        }
     }
 }
 
 void VM::error(string errstr, bool canContinue) {
     running = canContinue;
-    cout<<errstr<<endl;
+    display_err(errstr);
     stackTrace();
 }

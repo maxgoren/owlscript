@@ -26,7 +26,7 @@ void HTItem::clear() {
 }
 
 bool HTItem::equals(StackItem& item) {
-    return key.equals(item);
+    return is_empty == false && key.equals(item);
 }
 
 const StackItem& HTItem::getKey() const {
@@ -118,7 +118,8 @@ bool HashTable::contains(StackItem& key) {
         if (data[idx].equals(key)) {
             return true;
         }
-        idx = (idx+1) % maxN;
+        if (idx+1 < maxN) idx++;
+        else idx = 1;
     }
     return false;
 }
@@ -152,23 +153,34 @@ void HashTable::put(StackItem& key, StackItem& item) {
 
 HTItem HashTable::get(StackItem item) { 
     int idx = item.hashCode(maxN);
+    int d = 0;
     while (!data[idx].empty()) {
+        if (data[idx].getDist() < d)
+            break;
         if (data[idx].equals(item)) 
             return data[idx];    
         idx = (idx+1) % maxN;
+        d++;
     }
     return nfSent;
 }
 
 void HashTable::erase(StackItem item) { 
     int idx = item.hashCode(maxN);
+    bool did_find = false;
+    int d = 0;
     while (!data[idx].empty()) {
+        if (data[idx].getDist() < d)
+            return;
         if (data[idx].equals(item)) {
             data[idx].clear(); n--;
+            did_find = true;
             break;
         }
         idx = (idx+1) % maxN;
+        d++;
     }
+    if (did_find == false) return;
     for (idx = (idx+1) % maxN; !data[idx].empty(); idx = (idx+1) % maxN) {
         StackItem key = data[idx].getKey();
         StackItem val = data[idx].get();

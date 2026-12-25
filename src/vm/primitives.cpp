@@ -18,43 +18,38 @@ StackItem clock(VM& vm, vector<StackItem> args) {
 
 StackItem mathcos(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
-        cout<<"Error: Expected a number."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem(cos(args[0].asDouble()));
 }
 StackItem mathsin(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
-        cout<<"Error: Expected a number."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem(sin(args[0].asDouble()));
 }
 StackItem mathtan(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
-        cout<<"Error: Expected a number."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem(tan(args[0].asDouble()));
 }
 StackItem mathabs(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
-        cout<<"Error: Expected a number."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());;
     }
     return StackItem(abs(args[0].asDouble()));
 }
 StackItem mathlog(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args[0].type == NUMBER || args[0].type == INTEGER)) {
-        cout<<"Error: Expected a number."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem(log(args[0].asDouble()));
 }
 
 StackItem substr(VM& vm, vector<StackItem> args) {
     if (args.size() < 3) {
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     if (args[2].type == OBJECT && args[2].asObject()->type == STRING) {
         string result;
@@ -63,25 +58,23 @@ StackItem substr(VM& vm, vector<StackItem> args) {
         result = args[2].toString().substr(spos, len);
         return StackItem(alloc.alloc(result));
     } else {
-        cout<<"Error: Expected a String."<<endl;
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
-    return StackItem();
 }
 
 StackItem instOf(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     if (args[0].type == OBJECT && args[0].asObject()->type == CLASS) {
         return StackItem(alloc.alloc(args[0].asObject()->asClass()->name));
     }
-    cout<<"Error: Expected a class."<<endl;
-    return StackItem(-1);
+    return vm.runtimeError("Error: Expected a class.", StackItem(-1));
 }
 
 StackItem typeOf(VM& vm, vector<StackItem> args) {
     if (args.empty())
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     if (args[0].type == OBJECT) {
         return StackItem(alloc.alloc(gcTypeAsStr[args[0].asObject()->type]));
     }
@@ -90,8 +83,7 @@ StackItem typeOf(VM& vm, vector<StackItem> args) {
 
 StackItem parseInt(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        cout<<"Error: Expected an argument"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     string asStr = args[0].toString();
     int i = 0;
@@ -103,8 +95,7 @@ StackItem parseInt(VM& vm, vector<StackItem> args) {
 
 StackItem parseReal(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        cout<<"Excpected an argument"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     string asStr = args[0].toString();
     int i = 0;
@@ -122,15 +113,14 @@ StackItem parseReal(VM& vm, vector<StackItem> args) {
 
 StackItem toString(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        cout<<"Excpected an argument"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem(alloc.alloc(args[0].toString()));
 }
 
 StackItem hashValue(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     return StackItem((int)args[0].hashCode(1337));
 }
@@ -149,7 +139,7 @@ bool shouldSkip(char ch) {
 
 StackItem trim(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     string instr = args.back().toString();
     string outstr;
@@ -161,8 +151,7 @@ StackItem trim(VM& vm, vector<StackItem> args) {
 
 StackItem split(VM& vm, vector<StackItem> args) {
     if (args.size() < 2) {
-        cout<<"Error: Incorrect arguments."<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     if (args[1].type == OBJECT && args[1].asObject()->type == STRING) {
         IndexedList *result = new IndexedList();
@@ -182,15 +171,13 @@ StackItem split(VM& vm, vector<StackItem> args) {
         }
         return StackItem(alloc.alloc(result));
     } else {
-        cout<<"Error: expected a String."<<endl;
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
-    return StackItem();
 }
 
 StackItem ord(VM& vm, vector<StackItem> args) { 
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);                
+        return vm.runtimeError("Invalid Arguments", StackItem());           
     }
     StackItem item = args[0];
     if (item.type == OBJECT && item.objval->type == STRING) {
@@ -202,8 +189,7 @@ StackItem ord(VM& vm, vector<StackItem> args) {
 
 StackItem chr(VM& vm, vector<StackItem> args) { 
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);                
+        return vm.runtimeError("Invalid Arguments", StackItem());               
     }
     StackItem item = args[0];
     if (item.type == NUMBER) {
@@ -229,8 +215,7 @@ StackItem readLine(VM& vm, vector<StackItem> args) {
 
 StackItem openFile(VM& vm, vector<StackItem> args) { 
     if (args.size() < 2) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fnameStr = args[1].toString();
     auto modeStr = args[0].toString();
@@ -241,8 +226,7 @@ StackItem openFile(VM& vm, vector<StackItem> args) {
 
 StackItem closeFile(VM& vm, vector<StackItem> args) { 
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fid = (int)args[0].numval;
     vm.closeFile(fid);
@@ -251,10 +235,9 @@ StackItem closeFile(VM& vm, vector<StackItem> args) {
 
 StackItem slurpFile(VM& vm, vector<StackItem> args) { 
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
-    auto fid = (int)args[0].numval;
+    auto fid = args[0].asInt();
     fstream* fs = vm.getFile(fid);
     ostringstream ss;
     ss << fs->rdbuf();
@@ -264,8 +247,7 @@ StackItem slurpFile(VM& vm, vector<StackItem> args) {
 
 StackItem readFileLine(VM& vm, vector<StackItem> args) { 
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fid = (int)args[0].numval;
     fstream* fs = vm.getFile(fid);
@@ -276,8 +258,7 @@ StackItem readFileLine(VM& vm, vector<StackItem> args) {
 
 StackItem isFileOpen(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fid = (int)args[0].numval;
     fstream* fs = vm.getFile(fid);
@@ -286,8 +267,7 @@ StackItem isFileOpen(VM& vm, vector<StackItem> args) {
 
 StackItem isFileEOF(VM& vm, vector<StackItem> args) {
     if (args.empty()) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem();
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fid = (int)args[0].numval;
     fstream* fs = vm.getFile(fid);
@@ -296,8 +276,7 @@ StackItem isFileEOF(VM& vm, vector<StackItem> args) {
 
 StackItem writeFile(VM& vm, vector<StackItem> args) { 
     if (args.size() < 2) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto fid = (int)args[1].numval;
     auto item = args[0];
@@ -327,8 +306,7 @@ StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
 
 StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
     if (args.empty() || !(args.back().type == OBJECT && args.back().objval->type == HASHMAP)) {
-        cout<<"Error: Invalid arguments"<<endl;
-        return StackItem(-1);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     auto obj = args.back().asObject();
     auto ht = obj->asDict();
@@ -345,7 +323,7 @@ StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
 
 StackItem containerSearch(VM& vm, vector<StackItem> args) {
     if (args.size() != 2) {
-        cout<<"We're supposed to have two!"<<endl;
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     switch (args[1].asObject()->type) {
         case HASHMAP: {
@@ -365,8 +343,7 @@ StackItem containerSearch(VM& vm, vector<StackItem> args) {
 
 StackItem size(VM& vm, vector<StackItem> args) {
     if (args.empty() || args.back().type != OBJECT) {
-        cout<<"Error: Invalid Arguments"<<endl;
-        return StackItem(0);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     switch (args.back().objval->type) {
         case STRING:  return StackItem((double)args.back().toString().size());
@@ -379,8 +356,7 @@ StackItem size(VM& vm, vector<StackItem> args) {
 
 StackItem isEmpty(VM& vm, vector<StackItem> args) {
     if (args.empty() || args.back().type != OBJECT) {
-        cout<<"Error: Invalid Arguments"<<endl;
-        return StackItem(0);
+        return vm.runtimeError("Invalid Arguments", StackItem());
     }
     switch (args.back().objval->type) {
         case STRING:  return StackItem((bool)args.back().toString().empty());

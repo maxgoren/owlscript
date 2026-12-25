@@ -51,7 +51,11 @@ class VM {
         void loadLocal(const Instruction& inst);
         void loadUpval(const Instruction& inst);
         void storeLocal(const Instruction& inst);
-        void storeUpval(const Instruction& inst) ;
+        void storeUpval(const Instruction& inst);
+        void ldfastUpval1(const Instruction& inst);
+        void ldfastUpval2(const Instruction& inst);
+        void stfastUpval1(const Instruction& inst);
+        void stfastUpval2(const Instruction& inst);
         void makeList(const Instruction& inst);
         void makeSet(const Instruction& inst);
         void insertSet(const Instruction& inst);
@@ -67,6 +71,7 @@ class VM {
         void appendList();
         void pushList();
         void popList();
+        void shiftList();
         void listLength();
         void listEmpty();
         void makeRange();
@@ -96,6 +101,7 @@ class VM {
         fstream* getFile(long id);
         void closeFile(long id);
         ConstPool* getConstPool();
+        StackItem runtimeError(string errstr, StackItem retval);
         void run(const vector<Instruction>& cp, int verbosity);
 };
 
