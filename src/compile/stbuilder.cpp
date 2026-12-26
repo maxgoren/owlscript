@@ -180,12 +180,14 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
     installPrimitive(st, "isOpen",1, &isFileOpen);
     installPrimitive(st, "isEOF", 1, &isFileEOF);
     installPrimitive(st, "slurpFile", 1, &slurpFile);
-    installPrimitive(st, "readFileLine", 1, &readFileLine);
+    installPrimitive(st, "readFile", 1, &readFile);
     installPrimitive(st, "writeFile", 2, &writeFile);
-    installPrimitive(st, "readLine", 1, &readLine);
+    installPrimitive(st, "readInput", 1, &readInput);
     installPrimitive(st, "parseInt", 1, &parseInt);
     installPrimitive(st, "parseReal", 1, &parseReal);
     installPrimitive(st, "toString", 1, &toString);
+    installPrimitive(st, "match", 2, &matchRE);
+    installPrimitive(st, "replace", 3, &matchRE);
     installPrimitive(st, "trim", 2, &trim);
     installPrimitive(st, "substr", 3, &substr);
     installPrimitive(st, "hash", 1, &hashValue);

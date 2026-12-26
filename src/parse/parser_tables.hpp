@@ -37,6 +37,8 @@ struct Production {
 	 string actsym;
  }; 
 
+static const int mgc_pgen_num_prod = 115;
+
 static const Production prod[] = {
  	 {0, 0, {}, ""},
 
@@ -212,6 +214,8 @@ static const int goTab_row_181[] = {1,BLOCKSTMT, 193};
 static const int goTab_row_192[] = {1,BLOCKSTMT, 194};
 static const int goTab_row_193[] = {1,OPTELSE, 196};
 static const int goTab_row_195[] = {1,BLOCKSTMT, 197};
+
+static const int mgc_pgen_num_goTab_rows = 196;
 
 static const int *goTab[] = {
 	 goTab_row_0, 	 NULL, 	 NULL, 	 goTab_row_3, 	 goTab_row_4, 
@@ -419,6 +423,8 @@ static const int actTab_row_193[] = {56,TK_AS, -31, TK_IF, -31, TK_FN, -31, TK_L
 static const int actTab_row_194[] = {55,TK_AS, -35, TK_IF, -35, TK_FN, -35, TK_LET, -35, TK_NEW, -35, TK_FOR, -35, TK_NIL, -35, TK_TRUE, -35, TK_THIS, -35, TK_SQRT, -35, TK_FLOOR, -35, TK_WHILE, -35, TK_FALSE, -35, TK_CLASS, -35, TK_PRINT, -35, TK_RANDOM, -35, TK_RETURN, -35, TK_PRINTLN, -35, TK_LPAREN, -35, TK_RPAREN, -35, TK_LCURLY, -35, TK_RCURLY, -35, TK_LB, -35, TK_RB, -35, TK_ADD, -35, TK_SUB, -35, TK_MUL, -35, TK_DIV, -35, TK_MOD, -35, TK_NOT, -35, TK_COLON, -35, TK_QM, -35, TK_ASSIGN, -35, TK_ASSIGN_SUM, -35, TK_ASSIGN_DIFF, -35, TK_MATCHRE, -35, TK_INCREMENT, -35, TK_DECREMENT, -35, TK_LT, -35, TK_GT, -35, TK_EQU, -35, TK_NEQ, -35, TK_GTE, -35, TK_LTE, -35, TK_SEMI, -35, TK_LOGIC_OR, -35, TK_LOGIC_AND, -35, TK_LAMBDA, -35, TK_COMMA, -35, TK_PERIOD, -35, TK_RANGE, -35, TK_ID, -35, TK_NUM, -35, TK_STRING, -35, TK_EOI, -35};
 static const int actTab_row_196[] = {55,TK_AS, -29, TK_IF, -29, TK_FN, -29, TK_LET, -29, TK_NEW, -29, TK_FOR, -29, TK_NIL, -29, TK_TRUE, -29, TK_THIS, -29, TK_SQRT, -29, TK_FLOOR, -29, TK_WHILE, -29, TK_FALSE, -29, TK_CLASS, -29, TK_PRINT, -29, TK_RANDOM, -29, TK_RETURN, -29, TK_PRINTLN, -29, TK_LPAREN, -29, TK_RPAREN, -29, TK_LCURLY, -29, TK_RCURLY, -29, TK_LB, -29, TK_RB, -29, TK_ADD, -29, TK_SUB, -29, TK_MUL, -29, TK_DIV, -29, TK_MOD, -29, TK_NOT, -29, TK_COLON, -29, TK_QM, -29, TK_ASSIGN, -29, TK_ASSIGN_SUM, -29, TK_ASSIGN_DIFF, -29, TK_MATCHRE, -29, TK_INCREMENT, -29, TK_DECREMENT, -29, TK_LT, -29, TK_GT, -29, TK_EQU, -29, TK_NEQ, -29, TK_GTE, -29, TK_LTE, -29, TK_SEMI, -29, TK_LOGIC_OR, -29, TK_LOGIC_AND, -29, TK_LAMBDA, -29, TK_COMMA, -29, TK_PERIOD, -29, TK_RANGE, -29, TK_ID, -29, TK_NUM, -29, TK_STRING, -29, TK_EOI, -29};
 static const int actTab_row_197[] = {55,TK_AS, -30, TK_IF, -30, TK_FN, -30, TK_LET, -30, TK_NEW, -30, TK_FOR, -30, TK_NIL, -30, TK_TRUE, -30, TK_THIS, -30, TK_SQRT, -30, TK_FLOOR, -30, TK_WHILE, -30, TK_FALSE, -30, TK_CLASS, -30, TK_PRINT, -30, TK_RANDOM, -30, TK_RETURN, -30, TK_PRINTLN, -30, TK_LPAREN, -30, TK_RPAREN, -30, TK_LCURLY, -30, TK_RCURLY, -30, TK_LB, -30, TK_RB, -30, TK_ADD, -30, TK_SUB, -30, TK_MUL, -30, TK_DIV, -30, TK_MOD, -30, TK_NOT, -30, TK_COLON, -30, TK_QM, -30, TK_ASSIGN, -30, TK_ASSIGN_SUM, -30, TK_ASSIGN_DIFF, -30, TK_MATCHRE, -30, TK_INCREMENT, -30, TK_DECREMENT, -30, TK_LT, -30, TK_GT, -30, TK_EQU, -30, TK_NEQ, -30, TK_GTE, -30, TK_LTE, -30, TK_SEMI, -30, TK_LOGIC_OR, -30, TK_LOGIC_AND, -30, TK_LAMBDA, -30, TK_COMMA, -30, TK_PERIOD, -30, TK_RANGE, -30, TK_ID, -30, TK_NUM, -30, TK_STRING, -30, TK_EOI, -30};
+
+static const int mgc_pgen_num_actTab_rows = 198;
 
 static const int *actTab[] = {
 	 actTab_row_0, 	 actTab_row_1, 	 actTab_row_2, 	 actTab_row_3, 	 actTab_row_4, 

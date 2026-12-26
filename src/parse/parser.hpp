@@ -25,6 +25,7 @@ class Parser {
         void advance();
         void doShift(int next);
         void doReduce(int next);
+        void reduceBy(Production& X);
         void printCurrent(int state_num, Token& T);
         int getNext(const int *table[], int state, int sym);
         vector<astnode*> removeFromStack(int numSym);

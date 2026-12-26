@@ -6,7 +6,7 @@
 #include "../parse/ast.hpp"
 #include "scopingst.hpp"
 #include "../vm/vm.hpp"
-#include "../vm/primitives.hpp"
+#include "../vm/primitives/primitives.hpp"
 #include "../vm/alloc.hpp"
 using namespace std;
 

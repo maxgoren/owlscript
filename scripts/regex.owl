@@ -1,0 +1,5 @@
+println "aaadbd" =~ "(a*b|ac)d";
+println "aaabd" =~ "(a*b|ac)d";
+println "aaacd" =~ "(a*b|ac)d";
+println "bd" =~ "(a*b|ac)d";
+println "aaacd" =~ "(a*b|a+c)d";

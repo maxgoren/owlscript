@@ -1,0 +1,14 @@
+let fx := openFile(args[3], "r"); 
+let xx := slurpFile(fx); 
+closeFile(fx);
+let xs := split(xx, "\n");
+let i := 0;
+let pat := args[4];
+println pat;
+for (y of xs) {
+    let s := y =~ pat;
+    if (!s.empty()) {
+        println i + " " + y;
+    }
+    i++;
+}

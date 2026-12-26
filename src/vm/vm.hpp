@@ -4,7 +4,7 @@
 #include <memory>
 #include <fstream>
 #include "instruction.hpp"
-#include "regex/subset_match.hpp"
+#include "regex/dfa.hpp"
 #include "gc.hpp"
 using namespace std;
 
@@ -23,6 +23,7 @@ class VM {
         vector<Instruction> codePage;
         int ip;
         int sp;
+        PatternMatcher pm;
         unordered_map<long, unique_ptr<fstream>> filehandles;
         unsigned long next_file_handle;
         ConstPool constPool;
@@ -76,10 +77,10 @@ class VM {
         void listEmpty();
         void makeRange();
         void duplicateTop();
-        void increment(const Instruction& inst);
-        void decrement(const Instruction& inst);
         void floorvalue();
         void sqrtvalue();
+        void increment(const Instruction& inst);
+        void decrement(const Instruction& inst);
         void unaryOperation(const Instruction& inst);
         void binaryOperation(const Instruction& inst);
         void relationOperation(const Instruction& inst);

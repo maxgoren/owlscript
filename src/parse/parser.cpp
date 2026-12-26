@@ -66,16 +66,17 @@ vector<astnode*> Parser::removeFromStack(int numSym) {
     return tmp;
 }
 
-void Parser::doReduce(int next) {
-    Production X = prod[abs(next)];
+void Parser::reduceBy(Production& X) {
     if (debug_noise)
         debug_log("REDUCE "+string(nonTermAsStr[X.lhs-DOLLARACCEPT])+"\n");
     vector<astnode*> tmp = removeFromStack(X.rhs.size());
     if (!X.actsym.empty()) {
-        if (debug_noise) debug_log("And do: "+X.actsym+"\n");
-        string f = X.actsym.substr(1);
-        semStack.push(actions.at(f)(tmp));
-        if (debug_noise) preorder(semStack.top(), 1);
+        if (debug_noise) 
+            debug_log("And do: "+X.actsym+"\n");
+        auto func = actions.at(X.actsym.substr(1));
+        semStack.push(func(tmp));
+        if (debug_noise) 
+            preorder(semStack.top(), 1);
     } else {
         if (X.rhs.empty()) {
             semStack.push(new astnode(Token(TK_EOI, "Epsilon")));
@@ -83,10 +84,18 @@ void Parser::doReduce(int next) {
             semStack.push(tmp.front());
         }
     }
-    int ns = getNext(goTab, st.top(), X.lhs);
-    if (ns != PARSE_ERR) {
-        st.push(goTab[st.top()][ns]);
+}
 
+void Parser::doReduce(int next) {
+    Production X = prod[abs(next)];
+    reduceBy(X);
+    if (!st.empty()) {
+        next = getNext(goTab, st.top(), X.lhs);
+    } else {
+        next = PARSE_ERR;
+    }
+    if (next != PARSE_ERR) {
+        st.push(goTab[st.top()][next]);
     }
 }
 
@@ -122,7 +131,12 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
         if (st.empty())
             break;
         curr_state = st.top();
-        action = getNext(actTab, curr_state, curr_token.getSymbol());
+        if (curr_state < 0 || curr_state > mgc_pgen_num_actTab_rows) {
+            action = PARSE_ERR;
+            break;
+        } else {
+            action = getNext(actTab, curr_state, curr_token.getSymbol());
+        }
     }
     if (st.empty() && action == PARSE_ERR) {
         while (!st_backup.empty()) {

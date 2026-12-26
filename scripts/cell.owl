@@ -1,0 +1,27 @@
+class Cell {
+    let car;
+    let cdr;
+    let buff;
+    def mob(let q) {
+       this.buff.append(q);
+       return this.buff;
+    }
+    def dump() {
+        println "Dumping..";
+        println "this.car: " + this.car;
+        println "this.cdr: " + this.cdr;
+        println "this.buff: " + this.buff;
+        return "dumpd";
+    }
+};
+
+let b := new Cell(2, new Cell(3, new Cell(4, nil, []), []), []);
+println "b.car: " + b.car;
+println " .cdr.car: " + b.cdr.car;
+println " .cdr.cdr.car: " + b.cdr.cdr.car;
+println " .dump(): " + b.dump();
+println "b: " + b;
+println "b.cdr.dump(): " + b.cdr.dump();
+b.cdr.mob(24);
+b.cdr.cdr.mob(13);
+println b; 

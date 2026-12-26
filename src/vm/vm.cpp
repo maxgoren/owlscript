@@ -292,15 +292,13 @@ void VM::invokeMethod(const Instruction& inst) {
             push(fn(*this, args));
             return;
         }
-    } else if (top(numArgs-1).type == OBJECT && top(numArgs-1).asObject()->type == STRING) {
+    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == STRING) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "size") {
             push((double)top(numArgs).toString().size());
         } else if (fieldPart == "empty") {
-            push((double)top(numArgs).toString().empty());
-        } else if (fieldPart == "split") {
-            callProcedure(inst);
-        } else if (fieldPart == "substr") {
+            push((bool)top(numArgs).toString().empty());
+        } else {
             callProcedure(inst);
         }
     } else {
@@ -616,10 +614,10 @@ void VM::relationOperation(const Instruction& inst) {
             top(1).setBool(top(1).asBool() || top(0).asBool());
         } break;
         case VM_REGEX: {
-            top(1).setBool(matchRegex(top(0).toString(), top(1).toString()));
+            top(1).objval = alloc.alloc(pm.matchString(top(1).toString(), top(0).toString()));
         } break;
     }
-    top(1).type = BOOLEAN;
+    top(1).type = inst.operand[0].asInt() == VM_REGEX ? OBJECT:BOOLEAN;
     sp--;
 }
 void VM::arithmeticOperation(const Instruction& inst) {
