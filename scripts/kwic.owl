@@ -12,15 +12,15 @@ for (y of xs) {
         if (counts.contains(t)) {
             let upd := counts.getAt(t);
             upd.append(i);
-            {* counts.add(t, upd); *}
         } else {
             counts.add(t, [i]);
         }
     }
     i++;
 }
-let tt := counts.getAt("majesty");
-for (m of tt) {
+let tt := counts.getAt(args[4]);
+{* for (m of tt) {
     println m + " " + xs[m];
-}
+} *}
 println tt;
+println tt.size();

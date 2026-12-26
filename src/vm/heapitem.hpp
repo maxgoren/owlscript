@@ -3,6 +3,7 @@
 #include <iostream>
 #include "../util/stringhash.hpp"
 #include "gcobject.hpp"
+#include <unordered_set>
 using namespace std;
 
 enum HeapItemType {
@@ -18,12 +19,14 @@ struct Closure;
 struct Function;
 struct Primitive;
 class IndexedList;
+struct GCItem;
 
 string closureToString(Closure* cl);
 string nativeFuncToString(Primitive* fn);
 string listToString(IndexedList* list);
 string classToString(ClassObject* obj);
 string dictToString(HashTable* dict);
+string objectToString(GCItem* item, unordered_set<GCItem*>& seen);
 void freeClosure(Closure* cl);
 void freeBuiltin(Primitive* fn);
 void freeClass(ClassObject* obj);
@@ -81,9 +84,14 @@ struct GCItem : GCObject {
             case STRING: return *(strval);
             case CLOSURE: return closureToString(closure);
             case BUILTIN: return nativeFuncToString(nativefn);
-            case LIST: return listToString(list);
-            case CLASS: return "(class)" + classToString(object);
-            case HASHMAP: return "(hashmap)" + dictToString(dict);
+            case LIST:
+            case CLASS: 
+            case HASHMAP: {
+                unordered_set<GCItem*> seen;
+                return objectToString(this, seen);
+            }
+            default:
+                break;
         }
         return "(nil)";
     }

@@ -182,6 +182,7 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
     installPrimitive(st, "slurpFile", 1, &slurpFile);
     installPrimitive(st, "readFile", 1, &readFile);
     installPrimitive(st, "writeFile", 2, &writeFile);
+
     installPrimitive(st, "readInput", 1, &readInput);
     installPrimitive(st, "parseInt", 1, &parseInt);
     installPrimitive(st, "parseReal", 1, &parseReal);
@@ -192,6 +193,7 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
     installPrimitive(st, "substr", 3, &substr);
     installPrimitive(st, "hash", 1, &hashValue);
     installPrimitive(st, "split", 2, &split);
+
     installPrimitive(st, "typeOf", 1, &typeOf);
     installPrimitive(st, "instanceOf", 1, &instOf);
     installPrimitive(st, "clock", 0, &clock);

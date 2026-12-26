@@ -270,8 +270,6 @@ void VM::invokeMethod(const Instruction& inst) {
             listEmpty();
         } else if (fieldPart == "shift") {
             shiftList();
-        } else {
-            callProcedure(inst);
         }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASHMAP) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
@@ -282,27 +280,25 @@ void VM::invokeMethod(const Instruction& inst) {
             listEmpty();
             return;
         }
-        StackItem item = constPool.fetchBuiltIn(idx);
-        if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
-            PrimFunc fn = item.asObject()->asBuiltin()->func;
-            vector<StackItem> args;
-            for (int i = numArgs; i >= 0; i--) {
-                args.push_back(pop());
-            }
-            push(fn(*this, args));
-            return;
-        }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == STRING) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "size") {
             push((double)top(numArgs).toString().size());
         } else if (fieldPart == "empty") {
             push((bool)top(numArgs).toString().empty());
-        } else {
-            callProcedure(inst);
         }
     } else {
         error("Expected Object, but didnt get one.", true);
+    }
+    StackItem item = constPool.fetchBuiltIn(idx);
+    if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+        PrimFunc fn = item.asObject()->asBuiltin()->func;
+        vector<StackItem> args;
+        for (int i = numArgs; i >= 0; i--) {
+            args.push_back(pop());
+        }
+        push(fn(*this, args));
+        return;
     }
 }
 

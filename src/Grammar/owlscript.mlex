@@ -64,5 +64,5 @@
 {"\{\*",TK_OPEN_COMMENT}
 {"\*\}",TK_CLOSE_COMMENT}
 {"[A-Za-z_]+[A-Za-z0-9_]*",TK_ID}
-{"[0-9]+([.][0-9]+)*",TK_NUM}
+{"[0-9]+([.]?)([0-9]+)*",TK_NUM}
 {"\"([^"]*)\"",TK_STRING}
