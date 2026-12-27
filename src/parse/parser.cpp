@@ -3,12 +3,6 @@
 #include "../util/console_log.hpp"
 using namespace std;
 
-struct ASTDeleter {
-    void operator()(astnode* node) const {
-        cleanUpAST(node);
-    }
-};
-
 Token& Parser::current() {
     if (tpos < tokens.size() && tokens[tpos].getSymbol() == TK_OPEN_COMMENT) {
         advance();
@@ -42,20 +36,18 @@ void Parser::doShift(int next) {
     if (debug_noise)
         debug_log("SHIFT "+current().getString()+"\n");
     st.push(next);
-    semStack.push(new astnode(current()));
+    semStack.emplace(new astnode(current()));
     advance();
 }
 
-vector<astnode*> Parser::removeFromStack(int numSym) {
-    vector<astnode*> tmp;
+vector<SemanticRecord> Parser::removeFromStack(int numSym) {
+    vector<SemanticRecord> tmp;
     for (int i = 0; i < numSym; i++) {
         st.pop();
         if (!semStack.empty()) {
-            auto m = semStack.top();
+            auto m = move(semStack.top());
             if (m->token.getString() != "<nil>") {
-                tmp.push_back(m);
-            } else {
-                delete m;
+                tmp.emplace_back(move(m));
             }
             semStack.pop();
         } else {
@@ -69,19 +61,20 @@ vector<astnode*> Parser::removeFromStack(int numSym) {
 void Parser::reduceBy(Production& X) {
     if (debug_noise)
         debug_log("REDUCE "+string(nonTermAsStr[X.lhs-DOLLARACCEPT])+"\n");
-    vector<astnode*> tmp = removeFromStack(X.rhs.size());
+    vector<SemanticRecord> tmp = removeFromStack(X.rhs.size());
     if (!X.actsym.empty()) {
         if (debug_noise) 
             debug_log("And do: "+X.actsym+"\n");
         auto func = actions.at(X.actsym.substr(1));
-        semStack.push(func(tmp));
+        semStack.emplace(move(func(tmp)));
         if (debug_noise) 
-            preorder(semStack.top(), 1);
+            preorder(semStack.top().get(), 1);
     } else {
         if (X.rhs.empty()) {
-            semStack.push(new astnode(Token(TK_EOI, "Epsilon")));
+            astnode* t = new astnode(Token(TK_EOI, "Epsilon"));
+            semStack.emplace(move(t));
         } else {
-            semStack.push(tmp.front());
+            semStack.push(move(tmp.front()));
         }
     }
 }
@@ -104,7 +97,7 @@ void Parser::printCurrent(int state_num, Token& T) {
 }
 
 astnode* Parser::cleanUpAndAccept() {
-    astnode* tmp = semStack.top();
+    astnode* tmp = semStack.top().release();
     if (tmp->token.getString() == "Epsilon") {
         auto t = tmp;
         tmp = tmp->next;
@@ -118,12 +111,12 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
     if (curr_token == haltToken)
         return false;
     stack<int> st_backup;
-    stack<astnode*> semantic_backup;
+    stack<SemanticRecord> semantic_backup;
     while (action == PARSE_ERR && !st.empty()) {
         st_backup.push(st.top());
         st.pop();
         if (!semStack.empty()) {
-            semantic_backup.push(semStack.top());
+            semantic_backup.emplace(move(semStack.top()));
             semStack.pop();
         } else {
             break;
@@ -141,7 +134,7 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
     if (st.empty() && action == PARSE_ERR) {
         while (!st_backup.empty()) {
             if (!semantic_backup.empty()) {
-                semStack.push(semantic_backup.top()); semantic_backup.pop();
+                semStack.emplace(move(semantic_backup.top())); semantic_backup.pop();
             }
             st.push(st_backup.top()); st_backup.pop();
         }

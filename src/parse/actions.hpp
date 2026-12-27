@@ -2,40 +2,41 @@
 #define actions_hpp
 #include "ast.hpp"
 #include <vector>
+#include "semanticrecord.hpp"
 using namespace std;
 
-astnode*    mkBlock(vector<astnode*>& reducing);
-astnode*    mkBuiltin(vector<astnode*>& reducing);
-astnode*    mkCall(vector<astnode*>& reducing);
-astnode*    mkConst(vector<astnode*>& reducing);
-astnode*    mkDotted(vector<astnode*>& reducing);
-astnode*    mkElse(vector<astnode*>& reducing);
-astnode*     mkExprStmt(vector<astnode*>& reducing);
-astnode* 	 mkFor(vector<astnode*>& reducing);
-astnode* 	 mkFunc(vector<astnode*>& reducing);
-astnode* 	 mkId(vector<astnode*>& reducing);
-astnode* 	 mkIf(vector<astnode*>& reducing);
-astnode* 	 mkImport(vector<astnode*>& reducing);
-astnode* 	 mkInstance(vector<astnode*>& reducing);
-astnode* 	 mkLambda(vector<astnode*>& reducing);
-astnode* 	 mkLet(vector<astnode*>& reducing);
-astnode* 	 mkList(vector<astnode*>& reducing);
-astnode* 	 mkListCon(vector<astnode*>& reducing);
-astnode* 	 mkHashCon(vector<astnode*>& reducing);
-astnode*     mkKVPair(vector<astnode*>& reducing);
-astnode* 	 mkNum(vector<astnode*>& reducing);
-astnode* 	 mkOf(vector<astnode*>& reducing); 
-astnode* 	 mkPrint(vector<astnode*>& reducing);
-astnode* 	 mkProg(vector<astnode*>& reducing);
-astnode* 	 mkRandom(vector<astnode*>& reducing);
-astnode* 	 mkRet(vector<astnode*>& reducing); 
-astnode* 	 mkSetComp(vector<astnode*>& reducing);
-astnode* 	 mkString(vector<astnode*>& reducing);
-astnode* 	 mkStruct(vector<astnode*>& reducing);
-astnode* 	 mkSubscript(vector<astnode*>& reducing);
-astnode* 	 mkTern(vector<astnode*>& reducing);
-astnode* 	 mkWhile(vector<astnode*>& reducing);
-astnode* 	 mkbinop(vector<astnode*>& reducing);
-astnode* 	 pass(vector<astnode*>& reducing);
-astnode* 	 unary(vector<astnode*>& reducing);
+astnode*    mkBlock(vector<SemanticRecord>& reducing);
+astnode*    mkBuiltin(vector<SemanticRecord>& reducing);
+astnode*    mkCall(vector<SemanticRecord>& reducing);
+astnode*    mkConst(vector<SemanticRecord>& reducing);
+astnode*    mkDotted(vector<SemanticRecord>& reducing);
+astnode*    mkElse(vector<SemanticRecord>& reducing);
+astnode*     mkExprStmt(vector<SemanticRecord>& reducing);
+astnode* 	 mkFor(vector<SemanticRecord>& reducing);
+astnode* 	 mkFunc(vector<SemanticRecord>& reducing);
+astnode* 	 mkId(vector<SemanticRecord>& reducing);
+astnode* 	 mkIf(vector<SemanticRecord>& reducing);
+astnode* 	 mkImport(vector<SemanticRecord>& reducing);
+astnode* 	 mkInstance(vector<SemanticRecord>& reducing);
+astnode* 	 mkLambda(vector<SemanticRecord>& reducing);
+astnode* 	 mkLet(vector<SemanticRecord>& reducing);
+astnode* 	 mkList(vector<SemanticRecord>& reducing);
+astnode* 	 mkListCon(vector<SemanticRecord>& reducing);
+astnode* 	 mkHashCon(vector<SemanticRecord>& reducing);
+astnode*     mkKVPair(vector<SemanticRecord>& reducing);
+astnode* 	 mkNum(vector<SemanticRecord>& reducing);
+astnode* 	 mkOf(vector<SemanticRecord>& reducing); 
+astnode* 	 mkPrint(vector<SemanticRecord>& reducing);
+astnode* 	 mkProg(vector<SemanticRecord>& reducing);
+astnode* 	 mkRandom(vector<SemanticRecord>& reducing);
+astnode* 	 mkRet(vector<SemanticRecord>& reducing); 
+astnode* 	 mkSetComp(vector<SemanticRecord>& reducing);
+astnode* 	 mkString(vector<SemanticRecord>& reducing);
+astnode* 	 mkStruct(vector<SemanticRecord>& reducing);
+astnode* 	 mkSubscript(vector<SemanticRecord>& reducing);
+astnode* 	 mkTern(vector<SemanticRecord>& reducing);
+astnode* 	 mkWhile(vector<SemanticRecord>& reducing);
+astnode* 	 mkbinop(vector<SemanticRecord>& reducing);
+astnode* 	 pass(vector<SemanticRecord>& reducing);
+astnode* 	 unary(vector<SemanticRecord>& reducing);
 #endif

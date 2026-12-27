@@ -1,12 +1,14 @@
 #ifndef semanticrecord_hpp
 #define semanticrecord_hpp
 
-template <class T>
+struct astnode;
+void cleanUpAST(astnode* n);
+
 class SemanticRecord {
     private:
-        T* node;
+        astnode* node;
     public: 
-        explicit SemanticRecord(T* item = nullptr) noexcept : node(item) { } 
+        explicit SemanticRecord(astnode* item = nullptr) noexcept : node(item) { } 
         SemanticRecord(const SemanticRecord& item) = delete;
         SemanticRecord& operator=(const SemanticRecord& item) = delete;
         SemanticRecord(SemanticRecord&& other) noexcept {
@@ -16,7 +18,7 @@ class SemanticRecord {
         SemanticRecord& operator=(SemanticRecord&& other) noexcept {
             if (this != &other) {
                 if (node != nullptr) {
-                    cleanUp(node);
+                    cleanUpAST(node);
                 }
                 node = other.node;
                 other.node = nullptr;
@@ -25,17 +27,16 @@ class SemanticRecord {
         }
         ~SemanticRecord() {
             if (node != nullptr) {
-                cleanUp(node);
+                cleanUpAST(node);
             }
         }
-        T* release() noexcept {
-            T* tmp = node;
+        astnode* release() noexcept {
+            astnode* tmp = node;
             node = nullptr;
             return tmp;
         }
-        T* get() const noexcept { return node; }
-        T* operator->() const noexcept { return node; }
-        T& operator*() const noexcept { return *node; }
+        astnode* get() const noexcept { return node; }
+        astnode* operator->() const noexcept { return node; }
 };
 
 

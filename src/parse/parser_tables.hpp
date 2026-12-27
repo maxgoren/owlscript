@@ -472,7 +472,7 @@ static const int *actTab[] = {
 };
 
 
-static const map<string, function<astnode*(vector<astnode*>&)>> actions = {
+static const map<string, function<astnode*(vector<SemanticRecord>&)>> actions = {
 	 {"mkBlock",mkBlock}, 
 	 {"mkBuiltin",mkBuiltin}, 
 	 {"mkCall",mkCall}, 

@@ -2,11 +2,12 @@ import redblacktree;
 
 def main() {
     let tree := nil;
-    let cmp := &(let m, let n) -> { (m < n); };
+    let cmp := &(let m, let n) -> { if (m < n) { return -1; } if (n < m) { return 1; } return 0; };
+    tree := new RedBlackTree(nil, cmp);
     let sed := "asearchingexample";
     for (c of sed) {
-        tree := rb_insert(tree, c, cmp);
+        tree.insert(c);
     }
-    rb_print(tree);
-    println "Inserting " + rb_size(tree) + " items to RB Tree. Is RB Valid? " + isRedBlack(tree);
+    tree.show();
+    println "Inserting " + tree.size() + " items to RB Tree. Is RB Valid? " + tree.isRB();
 }

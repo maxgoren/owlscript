@@ -79,7 +79,10 @@ fn _putRB(let tree, let key, let cmp) {
         return tree;
     }
     let res := cmp(key, tree.info);
-    if (res) {
+    if (res == 0) {
+        return tree;
+    }
+    if (res < 0) {
         tree.left := _putRB(tree.left, key, cmp);
     } else {
         tree.right := _putRB(tree.right, key, cmp);
@@ -156,7 +159,7 @@ fn rb_get(let tree, let key, let cmp) {
         if (res == 0) {
             return x.info;
         } 
-        if (res < 1) {
+        if (res < 0) {
             x := x.left;
         } else {
             x := x.right;
@@ -171,3 +174,23 @@ def rb_size(let tree) {
     }
     return (1 + rb_size(tree.left) + rb_size(tree.right));
 }
+
+class RedBlackTree {
+    let tree;
+    let cmp;
+    def insert(let x) {
+        this.tree := rb_insert(this.tree, x, this.cmp);
+    }
+    def get(let x) {
+        return rb_get(this.tree, x);
+    }
+    def show() {
+        rb_print(this.tree);
+    }
+    def size() {
+        return rb_size(this.tree);
+    }
+    def isRB() {
+        return isRedBlack(this.tree);
+    }
+};
