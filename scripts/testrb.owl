@@ -2,11 +2,11 @@ import redblacktree;
 
 def main() {
     let tree := nil;
-    let cmp := &(let m, let n) -> { (m - n); };
-    let cnt := 0;
-    while (cnt < 31320) {
-        tree := rb_insert(tree, random(43256), cmp);
-        cnt++;
+    let cmp := &(let m, let n) -> { (m < n); };
+    let sed := "asearchingexample";
+    for (c of sed) {
+        tree := rb_insert(tree, c, cmp);
     }
+    rb_print(tree);
     println "Inserting " + rb_size(tree) + " items to RB Tree. Is RB Valid? " + isRedBlack(tree);
 }

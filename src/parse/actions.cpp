@@ -326,16 +326,6 @@ astnode* mkSubscript(vector<astnode*>& reducing) {
     return nn;
 }
 
-bool isListOp(astnode* rr) {
-    if (rr->token.getString() == "pop" || 
-        rr->token.getString() == "push" || 
-        rr->token.getString() == "append" || 
-        rr->token.getString() == "size" || 
-        rr->token.getString() == "empty")
-        return true;
-    return false;
-}
-
 astnode* mkDotted(vector<astnode*>& reducing) {
     astnode* nn = reducing[1];
     nn->kind = EXPRNODE;
@@ -397,20 +387,6 @@ astnode* mkSetComp(vector<astnode*>& reducing) {
         nn->left = reducing[0];
         nn->right = reducing[2];
     }
-    return nn;
-}
-
-astnode* mkListOp(vector<astnode*>& reducing) {
-    astnode* nn = reducing[0];
-    nn->kind = EXPRNODE;
-    nn->expr = LIST_EXPR;
-    if (nn->token.getString() == "append" || nn->token.getString() == "push") {
-        nn->left = reducing[2];
-        delete reducing[3];
-    } else {
-        delete reducing[2];
-    }
-    delete reducing[1];
     return nn;
 }
 

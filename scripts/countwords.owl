@@ -7,7 +7,7 @@ def fileToList(let filename) {
 
 def countWordsInString(let counts, let str) {
     for (gg of str) {
-        let word := trim(gg);
+        let word := gg.trim();
         if (counts.contains(word)) {
             counts.add(word, counts.getAt(word) + 1);
         } else {

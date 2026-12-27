@@ -79,10 +79,7 @@ fn _putRB(let tree, let key, let cmp) {
         return tree;
     }
     let res := cmp(key, tree.info);
-    if (res == 0) {
-        return tree;
-    }
-    if (res < 0) {
+    if (res) {
         tree.left := _putRB(tree.left, key, cmp);
     } else {
         tree.right := _putRB(tree.right, key, cmp);

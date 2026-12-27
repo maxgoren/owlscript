@@ -10,6 +10,10 @@ class Example {
     def getData() {
         return this.data;
     }
+    def showInfo() {
+        println this.info;
+        return nil;
+    }
 };
 let q := new Example("try this", ["and","this"]);
 q.showInfo();
