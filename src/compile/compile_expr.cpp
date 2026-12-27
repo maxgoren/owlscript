@@ -298,6 +298,22 @@ void ByteCodeGenerator::emitBlessExpr(astnode* n) {
 
 void ByteCodeGenerator::emitFunctionCall(astnode* n) {
     if (noisey) debug_log("Compiling Function Call.");
+    if (n->left->expr == FIELD_EXPR) {
+        astnode* receiver = n->left->left;
+        astnode* method   = n->left->right;
+        std::string methodName = method->token.getString();
+
+        // Push receiver onto stack first (matches your old emitFieldAccess order!)
+        genExpression(receiver, false);
+        int fieldname = symTable.getConstPool()->insert(alloc.alloc(methodName));
+        if (n->right != nullptr) {
+            genCode(n->right, false);
+        }
+        int numArgs = 1; // +1 for receiver already on stack
+        for (auto x = n->right; x != nullptr; x = x->next) numArgs++;
+        emit(Instruction(invoke_method, fieldname, numArgs), n->token.line());
+        return;
+    }
     SymbolTableEntry fn_info = symTable.findReady(n->left->token.getString());
     int argsCount = 0;
     for (auto x = n->right; x != nullptr; x = x->next)

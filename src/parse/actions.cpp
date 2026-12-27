@@ -344,7 +344,6 @@ astnode* mkDotted(vector<astnode*>& reducing) {
     astnode* rr = reducing[2]; 
     nn->left = ll;
     nn->right = rr;
-    if (isListOp(rr)) nn->expr = LIST_EXPR;
     return nn;
 }
 

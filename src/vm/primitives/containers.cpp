@@ -14,7 +14,7 @@ StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
 }
 
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args) {
-    return args[1].asObject()->asDict()->get(args[0]).get();
+    return args[1].asObject()->asDict()->get(args[0]).getValue();
 }
 
 StackItem hashTableEraseItem(VM& vm, vector<StackItem> args) {
@@ -32,7 +32,7 @@ StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
     for (auto itr = ht->iter(); !itr.done(); itr.next()) {
         IndexedList* kl = new IndexedList();
         kl->push_back(itr.get().getKey());
-        kl->push_back(itr.get().get());
+        kl->push_back(itr.get().getValue());
         il->push_back(alloc.alloc(kl));
     }
     return StackItem(alloc.alloc(il));

@@ -34,7 +34,7 @@ const StackItem& HTItem::getKey() const {
 }
 
 
-StackItem& HTItem::get() {
+StackItem& HTItem::getValue() {
     return item;
 }
 
@@ -61,7 +61,7 @@ HashTable::HashTable(const HashTable& ht) {
     HashTableIterator it = (const_cast<HashTable&>(ht)).iter();
     while (!it.done()) {
         StackItem key = it.get().getKey();
-        StackItem val = it.get().get();
+        StackItem val = it.get().getValue();
         put(key, val);
         it.next();
     }
@@ -79,7 +79,7 @@ HashTable& HashTable::operator=(const HashTable& ht) {
     HashTableIterator it = (const_cast<HashTable&>(ht)).iter();
     while (!it.done()) {
         StackItem key = it.get().getKey();
-        StackItem val = it.get().get();
+        StackItem val = it.get().getValue();
         put(key, val);
         it.next();
     }
@@ -101,7 +101,7 @@ void HashTable::grow() {
     for (int i = 0; i < oldN; i++) {
         if (!t[i].empty()) {
             StackItem keyval = t[i].getKey();
-            StackItem val = t[i].get();
+            StackItem val = t[i].getValue();
             put(keyval, val);
         }
     }
@@ -183,7 +183,7 @@ void HashTable::erase(StackItem item) {
     if (did_find == false) return;
     for (idx = (idx+1) % maxN; !data[idx].empty(); idx = (idx+1) % maxN) {
         StackItem key = data[idx].getKey();
-        StackItem val = data[idx].get();
+        StackItem val = data[idx].getValue();
         data[idx].clear(); n--;
         put(key, val);
     }

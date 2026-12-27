@@ -5,41 +5,6 @@
 #include "../compile/scopingst.hpp"
 #include <unordered_set>
 
-string listToString(IndexedList* list) {
-    string str = "[";
-    for (auto m : *list) {
-        str += m.toString() + " ";
-    }
-    return str + "]";
-}
-
-string classToString(ClassObject* obj) {
-    if (obj == nullptr) {
-        return "nil";
-    }
-    if (obj->instantiated) {
-        string str = obj->name + "{ ";
-        for (auto m = obj->scope->iter(); !m.done(); m.next()) {
-            str += m.get().name + ": " + obj->fields[m.get().addr].toString() +" ";
-        }
-        str += "} ";
-        return str;
-    }
-    return obj->name;
-}
-
-
-string dictToString(HashTable* dict) {
-    string ret = "{\n";
-    for (auto m = dict->iter(); !m.done(); m.next()) {
-        if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASHMAP) {
-            ret += "\t\"" + m.get().getKey().toString() + "\" -> " + m.get().get().toString() + "\n"; 
-        }
-    }
-    ret += "}\n";
-    return ret;
-}
-
 string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
     if (object != nullptr) {
         seen.insert(object);
@@ -64,8 +29,8 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             while (!m.done()) {
                 if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASHMAP) {
                     ret += "\t\"" + m.get().getKey().toString();
-                    if (seen.find(m.get().get().asObject()) == seen.end()) {
-                        ret += "\" -> " + objectToString(m.get().get().asObject(), seen) + "\n";
+                    if (seen.find(m.get().getValue().asObject()) == seen.end()) {
+                        ret += "\" -> " + objectToString(m.get().getValue().asObject(), seen) + "\n";
                     }
                 }
                 m.next();

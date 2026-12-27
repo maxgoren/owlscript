@@ -23,9 +23,6 @@ struct GCItem;
 
 string closureToString(Closure* cl);
 string nativeFuncToString(Primitive* fn);
-string listToString(IndexedList* list);
-string classToString(ClassObject* obj);
-string dictToString(HashTable* dict);
 string objectToString(GCItem* item, unordered_set<GCItem*>& seen);
 void freeClosure(Closure* cl);
 void freeBuiltin(Primitive* fn);
@@ -115,11 +112,11 @@ struct GCItem : GCObject {
             return false;
         switch (type) {
             case STRING: return *strval == *rhs->strval;
-            case LIST: return listToString(list) == listToString(rhs->list);
+            case LIST: return list == rhs->list;
             case CLASS: return object == rhs->object;
             case CLOSURE: return closure == rhs->closure;
             case BUILTIN: return nativefn == rhs->nativefn;
-            
+            case HASHMAP: return dict == rhs->dict;
          }
         return false;
     }

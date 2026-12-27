@@ -67,82 +67,10 @@ void ByteCodeGenerator::emitListAccess(astnode* n, bool isLvalue) {
 }
 
 
-void ByteCodeGenerator::emitMethodCall(astnode* n) {
-    int fieldname = symTable.getConstPool()->insert(alloc.alloc(n->right->left->token.getString()));
-    if (n->right->right != nullptr) {
-        genCode(n->right->right, false);
-    }
-    int numArgs = 1;
-    for (auto x = n->right->right; x != nullptr; x = x->next) numArgs++;
-    emit(Instruction(invoke_method, fieldname, numArgs), n->token.line());
-}
-
-void ByteCodeGenerator::emitListMethod(astnode* n) {
-    auto listname_node = n->right->left;
-    auto operation = n->right->right;
-    if (operation == nullptr)
-        return;
-    int listname = symTable.getConstPool()->insert(alloc.alloc(listname_node->token.getString()));
-    emit(Instruction(ldfield, listname), n->token.line());
-    if (operation->token.getString() == "append") {
-            genExpression(operation->left, false);
-            emit(Instruction(list_append), n->token.line());
-    } else if (operation->token.getString() == "push") {
-            genExpression(operation->left, false);
-            emit(Instruction(list_push), n->token.line());
-    } else if (operation->token.getString() == "pop") {
-            emit(Instruction(list_pop), n->token.line());
-    } else if (operation->token.getString() == "size") {
-            emit(Instruction(list_len), n->token.line());  
-    } else if (operation->token.getString() == "empty") {
-            emit(Instruction(list_len), n->token.line());  
-            emit(Instruction(ldconst, symTable.getConstPool()->insert(0.0)), n->token.line());
-            emit(Instruction(binop, VM_EQU), n->token.line());
-    }
-}
-
 void ByteCodeGenerator::emitFieldAccess(astnode* n, bool isLvalue) {
-    if (noisey) {
-        debug_log("Emitting Field access on " + n->left->token.getString() + ".");
-        if (n->right->expr == FUNC_EXPR) {
-            debug_log(n->right->left->token.getString() + "\n");
-        } else {
-            debug_log(n->right->token.getString() + "\n");
-        }
-    }
-    if (n->left->expr == CONST_EXPR) {
-        emitConstant(n->left);
-    } else if (n->left->expr == ID_EXPR) {
-        emitLoad(n->left, false);
-    } else {
-        genExpression(n->left, false);
-    }
-    if (n->right->expr == ID_EXPR) {   
-        int fieldname = symTable.getConstPool()->insert(alloc.alloc(n->right->token.getString()));
-        emit(Instruction(isLvalue ? stfield:ldfield, fieldname), n->token.line());
-    } else if (n->right->expr == FUNC_EXPR) {
-        emitMethodCall(n);
-    } else if (n->right->expr == LIST_EXPR) {
-        emitListMethod(n);
-    } else if (n->right->expr == FIELD_EXPR) {
-        auto t = n->right;
-        while (t->expr == FIELD_EXPR) {
-            int fieldname = symTable.getConstPool()->insert(alloc.alloc(t->left->token.getString()));
-            emit(Instruction(ldfield, fieldname), n->token.line());
-            if (t->right->expr == FIELD_EXPR) {
-                t = t->right;
-            } else {
-                if (t->right->expr == ID_EXPR) {
-                    fieldname = symTable.getConstPool()->insert(alloc.alloc(t->right->token.getString()));
-                    emit(Instruction(isLvalue ? stfield:ldfield, fieldname), n->token.line());
-                    t = t->left;
-                } else if (t->right->expr == FUNC_EXPR) {
-                    emitMethodCall(t);
-                    break;
-                }
-            }
-        }
-    }
+    genExpression(n->left, false);
+    int fieldname = symTable.getConstPool()->insert(alloc.alloc(n->right->token.getString()));
+    emit(Instruction(isLvalue ? stfield : ldfield, fieldname), n->token.line());
 }
 
 void ByteCodeGenerator::emitStoreFuncInEnvironment(astnode* n, bool isLambda) {

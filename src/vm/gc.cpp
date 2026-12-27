@@ -38,9 +38,9 @@ void GarbageCollector::markObjects() {
                             it.get().getKey().objval->marked = GREY;
                             fq.push(it.get().getKey().objval);
                         }
-                        if (it.get().get().type == OBJECT && it.get().get().objval->marked == WHITE) {
-                            it.get().get().objval->marked = GREY;
-                            fq.push(it.get().get().objval);
+                        if (it.get().getValue().type == OBJECT && it.get().getValue().objval->marked == WHITE) {
+                            it.get().getValue().objval->marked = GREY;
+                            fq.push(it.get().getValue().objval);
                         }
                     }
                 } else if (curr->type == CLASS && curr->object != nullptr) {

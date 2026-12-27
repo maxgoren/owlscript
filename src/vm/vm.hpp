@@ -73,8 +73,8 @@ class VM {
         void pushList();
         void popList();
         void shiftList();
-        void listLength();
-        void listEmpty();
+        void collectionLength();
+        void collectionEmpty();
         void makeRange();
         void duplicateTop();
         void floorvalue();

@@ -1,26 +1,41 @@
-let fx := openFile(args[3], "r"); 
-let xx := slurpFile(fx); 
-closeFile(fx);
-let xs := split(xx, "\n");
-let i := 0;
-let total := 0;
-let counts := [{ }];
-for (y of xs) {
-    let tx := split(y, " ");
-    let j := 0;
+def getListOfLines(let filename) {
+    let fx := openFile(filename, "r"); 
+    let xx := slurpFile(fx); 
+    closeFile(fx);
+    return split(xx, "\n");
+}
+
+
+def countWordsOnLine(let counts, let line, let i) {
+    let tx := split(line, " ");
     for (t of tx) {
+        t := t.trim();
         if (counts.contains(t)) {
-            let upd := counts.getAt(t);
-            upd.append(i);
+            counts.getAt(t).append(i);
         } else {
             counts.add(t, [i]);
         }
     }
-    i++;
+    return counts;
 }
-let tt := counts.getAt(args[4]);
-{* for (m of tt) {
-    println m + " " + xs[m];
-} *}
-println tt;
-println tt.size();
+
+def countWords(let xs) {
+    let i := 0;
+    let total := 0;
+    let counts := [{ }];
+    for (y of xs) {
+        counts := countWordsOnLine(counts, y, i);
+        i++;
+    }
+    return counts;
+}
+
+def main() {
+    let xs := getListOfLines(args[3]);
+    let counts := countWords(xs);
+    let tt := counts.getAt(args[4]);
+    for (m of tt) {
+        println m + ": " + xs[m];
+    }
+    println "Total count of '" + args[4] + "': " + tt.size();
+}

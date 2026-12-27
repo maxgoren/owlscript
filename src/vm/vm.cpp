@@ -20,6 +20,7 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
         auto addr = constPool.getArgs();
         globals->locals[addr] = constPool.get(addr);
         globals->num_locals++;
+        
     }
     running = true;
 }
@@ -262,30 +263,30 @@ void VM::invokeMethod(const Instruction& inst) {
             pushList();
         } else if (fieldPart == "append") {
             appendList();
-        } else if (fieldPart == "size") {
-            listLength();
         } else if (fieldPart == "pop") {
             popList();
-        } else if (fieldPart == "empty") {
-            listEmpty();
         } else if (fieldPart == "shift") {
             shiftList();
+        } else if (fieldPart == "size") {
+            collectionLength();
+        } else if (fieldPart == "empty") {
+            collectionEmpty();
         }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == HASHMAP) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "size") {
-            listLength();
+            collectionLength();
             return;
         } else if (fieldPart == "empty") {
-            listEmpty();
+            collectionEmpty();
             return;
         }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == STRING) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "size") {
-            push((double)top(numArgs).toString().size());
+            collectionLength();
         } else if (fieldPart == "empty") {
-            push((bool)top(numArgs).toString().empty());
+            collectionEmpty();
         }
     } else {
         error("Expected Object, but didnt get one.", true);
@@ -427,7 +428,7 @@ void VM::loadIndexed(const Instruction& inst) {
             case  HASHMAP: {
                 auto key = pop();
                 auto dict = pop().asObject()->asDict();
-                push(dict->get(key).get());
+                push(dict->get(key).getValue());
             } break;
         }
     }
@@ -521,16 +522,16 @@ void VM::shiftList() {
         push(t);
     }
 }
-void VM::listEmpty() {
+void VM::collectionEmpty() {
     if (top().type == OBJECT && top().asObject()->type == LIST)
-                top() = ((bool)top().asObject()->asList()->empty());
+        top() = ((bool)top().asObject()->asList()->empty());
     if (top().type == OBJECT && top().asObject()->type == STRING)
         top() = ((bool)top().asObject()->strval->empty());
     if (top().type == OBJECT && top().asObject()->type == HASHMAP)
         top() = ((bool)top().asObject()->asDict()->empty());
 }
 
-void VM::listLength() {
+void VM::collectionLength() {
     if (top().type == OBJECT && top().asObject()->type == LIST)
         top() = ((double)top().asObject()->asList()->size());
     if (top().type == OBJECT && top().asObject()->type == STRING)
@@ -687,7 +688,7 @@ void VM::execute(const Instruction& inst) {
         case list_append: { appendList(); } break;
         case list_push:   { pushList(); } break;
         case list_pop:  { popList(); } break;
-        case list_len:  { listLength(); } break;
+        case list_len:  { collectionLength(); } break;
         case tcall:     { tailCall(inst); } break;
         case call:      { callProcedure(inst); } break;
         case retval:

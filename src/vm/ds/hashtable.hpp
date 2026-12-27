@@ -19,7 +19,7 @@ class HTItem {
         bool equals(StackItem& si);
         void clear();
         const StackItem& getKey() const;
-        StackItem& get();
+        StackItem& getValue();
         void setItem(StackItem& it);
 };
 
@@ -36,6 +36,7 @@ class HashTableIterator {
         }
         bool done() { return tpos == fpos; }
         HTItem& get();
+        HTItem& operator*() { return get(); }
         void next() { 
             if (tpos != fpos) {
                 do {
