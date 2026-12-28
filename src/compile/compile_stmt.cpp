@@ -56,15 +56,38 @@ void ByteCodeGenerator::emitLet(astnode* x) {
     }
 }
 
-void ByteCodeGenerator::emitIterator(astnode* n, int IDX, int SEQ) {
+void ByteCodeGenerator::emitIterator(astnode* n, astnode* listExpr, int IDX, int SEQ) {
     //sets current index to 0
     emit(Instruction(ldconst, StackItem(0.0)), n->token.line());
     emit(Instruction(stlocal, IDX), n->token.line());
     //evaluate list expression and assign  the result a temp name
     //this way if passed a list constructor the list only gets built once.
     //as we use this temporary name to refer to the list moving forward.
-    genExpression(n->right, false);
+    genExpression(listExpr, false);
     emit(Instruction(stlocal,SEQ), n->token.line());
+}
+
+void ByteCodeGenerator::emitIterTest(astnode* n, int IDX, int SEQ) {
+    emit(Instruction(ldlocal, IDX), n->token.line()); //current index into list
+    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list to iterate
+    emit(Instruction(list_len), n->token.line());      // obtain its length
+    emit(Instruction(binop, VM_LT), n->token.line());  //more to go?
+}
+
+void ByteCodeGenerator::emitIterAssign(astnode* n, int IDX, int SEQ) {
+    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list were iterating
+    emit(Instruction(ldlocal, IDX), n->token.line());  // index of current position
+    emit(Instruction(ldidx), n->token.line());         // get data at that index
+}
+
+void ByteCodeGenerator::emitIterUpdate(astnode* n, int IDX, int P1, int L1) {
+    emit(Instruction(inclocal, IDX), n->token.line());        //increment it by 1
+    emit(Instruction(jump, P1), n->token.line());  //jump back up to test expression
+    //backpatch test-expression failure branch
+    int L2 = skipEmit(0);
+    skipTo(L1);
+    emit(Instruction(brf, L2), n->token.line());
+    restore();
 }
 
 void ByteCodeGenerator::emitForeach(astnode* n) {
@@ -76,41 +99,25 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
 
     // set up Iterator object
     astnode* itexpr = n->left;
-    emitIterator(itexpr, IDX, SEQ);
-
+    astnode* listexpr = itexpr->right;
+    emitIterator(itexpr, listexpr, IDX, SEQ);
     // loop test expr: index < list.length
     int P1 = skipEmit(0);
-    emit(Instruction(ldlocal, IDX), n->token.line()); //current index into list
-    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list to iterate
-    emit(Instruction(list_len), n->token.line());      // obtain its length
-    emit(Instruction(binop, VM_LT), n->token.line());  //more to go?
-
+    emitIterTest(n, IDX, SEQ);
     //start of loop body, at the beginning of each iteration
     //we push the value at the current index of the list being iterated on to the stack
     //it's value is then stored by the name supplied by user for iterator object
     symTable.makeReady(itexpr->left->token.getString());
     int L1 = skipEmit(0); 
     skipEmit(1);
-    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list were iterating
-    emit(Instruction(ldlocal, IDX), n->token.line());  // index of current position
-    emit(Instruction(ldidx), n->token.line());         // get data at that index
+    emitIterAssign(n, IDX, SEQ);
     emit(Instruction(stlocal, symTable.findReady(itexpr->left->token.getString()).addr), n->token.line());       //store data to iterator name
     
     //whatever code user wants to perform 
     genCode(n->right, false);
 
     //get us ready for next run through
-    emit(Instruction(ldlocal, IDX), n->token.line()); //get value of current index
-    emit(Instruction(incr), n->token.line());        //increment it by 1
-    emit(Instruction(stlocal, IDX), n->token.line());
-    emit(Instruction(jump, P1), n->token.line());  //jump back up to test expression
-
-    //backpatch test-expression failure branch
-    int L2 = skipEmit(0);
-    skipTo(L1);
-    emit(Instruction(brf, L2), n->token.line());
-    restore();
-
+    emitIterUpdate(n, IDX, P1, L1);
     //close scope we opened for loop
     emit(Instruction(retblk), n->token.line());
     symTable.closeScope();

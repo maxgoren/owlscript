@@ -5,6 +5,7 @@ owlscript:
 	g++ --std=c++17 -c -O2 src/parse/parser.cpp
 	g++ --std=c++17 -c -O2 src/vm/alloc.cpp
 	g++ --std=c++17 -c -O2 src/compile/bcgen.cpp
+	g++ --std=c++17 -c -O2 src/compile/bcopt.cpp
 	g++ --std=c++17 -c -O2 src/compile/compile_expr.cpp
 	g++ --std=c++17 -c -O2 src/compile/compile_stmt.cpp
 	g++ --std=c++17 -c -O2 src/compile/compile_load_store.cpp
@@ -39,6 +40,7 @@ debug:
 	g++ -fsanitize=address -g --std=c++17 -c src/parse/parser.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/vm/alloc.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/bcgen.cpp
+	g++ -fsanitize=address -g --std=c++17 -c src/compile/bcopt.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/compile_expr.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/compile_stmt.cpp
 	g++ -fsanitize=address -g --std=c++17 -c src/compile/compile_load_store.cpp

@@ -153,20 +153,11 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     emit(Instruction(mklist), n->token.line());
     emit(Instruction(stlocal, RET), n->token.line());
     //generate code for the input list expression
-    genExpression(n->left, false);
-    // set up Iterator object:
-    // -store the list-to-iterate at SEQ
-    // -set IDX to 0
-    emit(Instruction(stlocal, SEQ), n->token.line());
-    emit(Instruction(ldconst, StackItem(0.0)), n->token.line());
-    emit(Instruction(stlocal,IDX), n->token.line());
-
+    emitIterator(n, n->left, IDX, SEQ);
+    
     // loop test expr: index < list.length (IDX < length(SEQ))
     int P1 = skipEmit(0); //jump target
-    emit(Instruction(ldlocal, IDX), n->token.line()); //current index into list
-    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list to iterate
-    emit(Instruction(list_len), n->token.line());      // obtain its length
-    emit(Instruction(binop, VM_LT), n->token.line());  //more to go?
+    emitIterTest(n, IDX, SEQ);
     //Because we dont yet know the address for the fail branch, 
     //we reserve a space to back patch it into (L1)
     int L1 = skipEmit(0); 
@@ -175,9 +166,7 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     //we push the value at the current index of the list being iterated on to the stack
     //to be used as input to lambda which is called, storing the result at current idx
     emit(Instruction(ldlocal, RET), n->token.line()); //result list
-    emit(Instruction(ldlocal, SEQ), n->token.line()); //current list were iterating
-    emit(Instruction(ldlocal, IDX), n->token.line());  // index of current position
-    emit(Instruction(ldidx), n->token.line());         // get data at that index
+    emitIterAssign(n, IDX, SEQ);
     //We have regular application and filtered application.
     //filtered application appends result to new list _iff input value matches a predicate_
     if (is_filtered) {
@@ -203,16 +192,8 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
         emit(Instruction(popstack), n->token.line());
     }
     //get us ready for next run through
-    //emit(Instruction(ldlocal, IDX), n->token.line()); //get value of current index
-    emit(Instruction(inclocal, IDX), n->token.line());        //increment it by 1
-    //emit(Instruction(stlocal, IDX), n->token.line());
-    emit(Instruction(jump, P1), n->token.line());  //jump back up to test expression
-    int L2 = skipEmit(0); //target for loop escape.
-    //now that we know where the loop body ends (L2),
-    //we backpatch the test-expression failure branch
-    skipTo(L1);                 //at end of test if expression
-    emit(Instruction(brf, L2), n->token.line()); // if result is false, jump to L2
-    restore();
+    emitIterUpdate(n, IDX, P1, L1);
+
     emit(Instruction(ldlocal, RET), n->token.line());
 }
 
@@ -286,19 +267,14 @@ void ByteCodeGenerator::emitBlessExpr(astnode* n) {
             emit(Instruction(stfield, idxs.back()), n->token.line());
         idxs.pop_back();
     }
-    /*
-        todo: replace implicit constructor expressions
-        with explicit constructor methods for better state
-        management. will get rid of ugly things like 'let stack := new Stack([])'
-    */
 }
 
 void ByteCodeGenerator::emitFunctionCall(astnode* n) {
-    if (noisey) debug_log("Compiling Function Call.");
+    if (noisey) debug_log("Compiling Function Call.\n");
     if (n->left->expr == FIELD_EXPR) {
         astnode* receiver = n->left->left;
         astnode* method   = n->left->right;
-        std::string methodName = method->token.getString();
+        string methodName = method->token.getString();
 
         // Push receiver onto stack first (matches your old emitFieldAccess order!)
         genExpression(receiver, false);

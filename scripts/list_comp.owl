@@ -18,4 +18,4 @@ let xs := [ 13, 42, 86, 11, 24, 9];
 println [ 1 .. 10 as fact if even ];
 println [ 5 .. 20 as fib if odd ];
 println [ xs as &(let i) -> { i+i; } ];
-println [ xs as &(let i) -> { i+i; } if odd ];
+println [ xs as &(let i) -> { i+i+1; } if odd ];
