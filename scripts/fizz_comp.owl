@@ -1,4 +1,23 @@
-
-let fzb := [ 1 .. 16 as  &(let i) -> { if (i % 3 == 0 && i % 5 == 0) { return "FizzBuzz"; } if (i % 3 == 0) { return "fizz"; } if (i % 5 == 0) { return "buzz"; } else { return i; } } ];
+fn check(let qq) {
+    if (qq % 3 == 0 && qq % 5 == 0) { 
+        println "(fb)"; 
+        return "FizzBuzz"; 
+    } else { 
+        if (qq % 3 == 0) { 
+            println "(f)"; 
+            return "fizz"; 
+        } else { 
+            if (qq % 5 == 0) { 
+                println "(b)"; 
+                return "buzz"; 
+            } else { 
+                println qq;
+                return qq; 
+            } 
+        } 
+    }
+    println "Well?";
+}
+let fzb := [ 3 .. 9 as check ];
 
 println fzb;

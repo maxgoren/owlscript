@@ -26,7 +26,6 @@ class  ByteCodeGenerator {
         void emitBinaryOperator(astnode* n);
         void emitUnaryOperator(astnode* n);
         void emitLoad(astnode* n, bool needLvalue);
-        void emitLoadAddress(SymbolTableEntry& item, astnode* n);
         void emitStore(astnode* n);
         void emitListAccess(astnode* n, bool isLvalue);
         void emitFieldAccess(astnode* n, bool isLvalue);
@@ -51,7 +50,7 @@ class  ByteCodeGenerator {
         void emitIterator(astnode* n, int idx, int seq);
         void emitIfStmt(astnode* n);
         void emitTernaryExpr(astnode* n);
-        void genStatement(astnode* n, bool needLvalue);
+        void genStatement(astnode* n);
         void genExpression(astnode* n, bool needLvalue);
         void genCode(astnode* n, bool needLvalue);
         void printOperand(StackItem& operand);

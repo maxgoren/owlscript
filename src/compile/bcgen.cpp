@@ -55,18 +55,18 @@ vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bo
     return code;
 }
 
-void ByteCodeGenerator::genCode(astnode* n, bool needLvalue) {
+void ByteCodeGenerator::genCode(astnode* n, bool isLValue) {
     if (n != nullptr) {
         if (n->kind == STMTNODE) {
-            genStatement(n, needLvalue);
+            genStatement(n);
         } else {
-            genExpression(n, needLvalue);
+            genExpression(n, isLValue);
         }
         genCode(n->next, false);
     }
 }
 
-void ByteCodeGenerator::genStatement(astnode* n, bool needLvalue) {
+void ByteCodeGenerator::genStatement(astnode* n) {
     switch (n->stmt) {
         case DEF_CLASS_STMT: { emitClassDef(n);} break;
         case BLOCK_STMT:     { emitBlock(n);   } break;
@@ -81,10 +81,10 @@ void ByteCodeGenerator::genStatement(astnode* n, bool needLvalue) {
     };
 }
 
-void ByteCodeGenerator::genExpression(astnode* n, bool needLvalue) {
+void ByteCodeGenerator::genExpression(astnode* n, bool isLValue) {
     switch (n->expr) {
         case CONST_EXPR:     { emitConstant(n);         } break;
-        case ID_EXPR:        { emitLoad(n, needLvalue); } break;
+        case ID_EXPR:        { emitLoad(n, isLValue); } break;
         case BIN_EXPR:       { emitBinaryOperator(n); } break;
         case UOP_EXPR:       { emitUnaryOperator(n);  } break;
         case BUILTIN_EXPR:   { emitBuiltInExpr(n); } break; 
@@ -92,9 +92,9 @@ void ByteCodeGenerator::genExpression(astnode* n, bool needLvalue) {
         case FUNC_EXPR:      { emitFunctionCall(n);   } break;
         case LISTCON_EXPR:   { emitListConstructor(n); } break;
         case HASHCON_EXPR:   { emitHashTableConstructor(n); } break;
-        case SUBSCRIPT_EXPR: { emitListAccess(n, needLvalue); } break;
-        case FIELD_EXPR:     { emitFieldAccess(n, needLvalue); } break;
-        case KVPAIR_EXPR:    { genExpression(n->left, needLvalue); genExpression(n->right, needLvalue); }; break;
+        case SUBSCRIPT_EXPR: { emitListAccess(n, isLValue); } break;
+        case FIELD_EXPR:     { emitFieldAccess(n, isLValue); } break;
+        case KVPAIR_EXPR:    { genExpression(n->left, isLValue); genExpression(n->right, isLValue); }; break;
         case LIST_EXPR:      { emitListOperation(n); } break;
         case BLESS_EXPR:     { emitBlessExpr(n); } break;
         case RANGE_EXPR:     { emitRangeExpr(n); } break;
@@ -110,7 +110,7 @@ int ByteCodeGenerator::scopeLevel() {
 }
 
 void ByteCodeGenerator::emit(Instruction inst, int lno) {
-    if (cpos+1 == code.max_size()) {
+    if (cpos+1 == code.size()) {
         code.push_back(inst);
         cpos = code.size()-1;
     } else {

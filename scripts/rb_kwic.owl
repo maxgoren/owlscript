@@ -21,7 +21,7 @@ for (y of xs) {
     }
     i++;
 }
-let tt := rb_get(tree, ["majesty", nil], cmp);
+let tt := rb_get(tree, [args[4], nil], cmp);
 let i := 1;
 while (i < tt.size()) {
     n := tt[i];

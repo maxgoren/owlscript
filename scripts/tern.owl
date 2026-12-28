@@ -1,0 +1,4 @@
+let res := (13 < 42) ? 1337:420;
+println res;
+res := (42 < 13) ? "ermt..":"dernert";
+println res;

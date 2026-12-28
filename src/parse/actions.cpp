@@ -119,7 +119,7 @@ astnode* mkElse(vector<SemanticRecord>& reducing) {
 
 astnode* mkTern(vector<SemanticRecord>& reducing) {
     astnode* nn = reducing[1].release();
-    reducing[1]->kind = STMTNODE; reducing[1]->stmt = IF_STMT;
+    nn->kind = EXPRNODE; nn->expr = TERNARY_EXPR;
     reducing[3]->kind = STMTNODE; reducing[3]->stmt = ELSE_STMT;
     nn->left = reducing[0].release();
     nn->right = reducing[3].release();
@@ -177,10 +177,10 @@ astnode* mkCall(vector<SemanticRecord>& reducing) {
     nn->kind = EXPRNODE;
     nn->expr = FUNC_EXPR;
     nn->left = reducing[0].release();
-    nn->left->kind = EXPRNODE;
     if (nn->left->kind == TEMP_NODE) {
         nn->left->expr = ID_EXPR;
     }
+    nn->left->kind = EXPRNODE;
     if (reducing[2]->token.getString() != "Epsilon") {
         nn->right = reducing[2].release();
     } else {
@@ -271,7 +271,8 @@ astnode* mkLambda(vector<SemanticRecord>& reducing) {
     nn->kind = EXPRNODE;
     nn->expr = LAMBDA_EXPR;
     nn->token.setString("lambda");
-    nn->left = reducing[1].release();
+    if (reducing[1]->token.getString() != "Epsilon")
+        nn->left = reducing[1].release();
     nn->right = reducing[4]->left;
     reducing[4]->left = nullptr;
     for (auto m = nn->right; m != nullptr; m = m->next) {
@@ -333,18 +334,19 @@ astnode* mkKVPair(vector<SemanticRecord>& reducing) {
 }
 
 astnode* mkSetComp(vector<SemanticRecord>& reducing) {
-    astnode* nn = reducing[1].release();
-    nn->kind = EXPRNODE;
-    nn->expr = SETCOMP_EXPR;
+    astnode* nn = reducing[1].get();
     if (nn->token.getSymbol() == TK_IF && reducing[0]->token.getSymbol() == TK_AS) {
         auto it = reducing[0]->right;
         while (it->next != nullptr) it = it->next;
         it->next = reducing[2].release();
         nn = reducing[0].release();
     } else {
+        nn = reducing[1].release();
         nn->left = reducing[0].release();
         nn->right = reducing[2].release();
     }
+    nn->kind = EXPRNODE;
+    nn->expr = SETCOMP_EXPR;
     return nn;
 }
 
@@ -367,7 +369,8 @@ astnode* mkRandom(vector<SemanticRecord>& reducing) {
     astnode* nn = reducing[0].release();
     nn->kind = EXPRNODE;
     nn->expr = CONST_EXPR;
-    nn->left = reducing[2].release();
+    if (reducing[2]->token.getString() != "Epsilon")
+        nn->left = reducing[2].release();
     return nn;
 }
 
@@ -375,7 +378,8 @@ astnode* mkBuiltin(vector<SemanticRecord>& reducing) {
     astnode* nn = reducing[0].release();
     nn->kind = EXPRNODE;
     nn->expr = BUILTIN_EXPR;
-    nn->left = reducing[2].release();
+    if (reducing[2]->token.getString() != "Epsilon")
+        nn->left = reducing[2].release();
     return nn;
 }
 

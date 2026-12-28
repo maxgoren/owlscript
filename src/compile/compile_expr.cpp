@@ -100,7 +100,6 @@ void ByteCodeGenerator::emitConstant(astnode* n) {
     if (noisey) debug_log("Compiling Constant: "+n->token.getString()+"\n");
     switch (n->token.getSymbol()) {
         case TK_NUM:    {
-            int idx = symTable.getConstPool()->insert(StackItem(stod(n->token.getString())));
             emit(Instruction(ldconst, StackItem(stod(n->token.getString()))), n->token.line());  
         } break;
         case TK_STRING: {
@@ -152,14 +151,12 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     int RET = symTable.lookup("sctrl").addr; //result list
     //Create & store result list
     emit(Instruction(mklist), n->token.line());
-    //emit(Instruction(ldaddr, RET));
     emit(Instruction(stlocal, RET), n->token.line());
     //generate code for the input list expression
     genExpression(n->left, false);
     // set up Iterator object:
     // -store the list-to-iterate at SEQ
     // -set IDX to 0
-    //emit(Instruction(ldaddr, SEQ));
     emit(Instruction(stlocal, SEQ), n->token.line());
     emit(Instruction(ldconst, StackItem(0.0)), n->token.line());
     emit(Instruction(stlocal,IDX), n->token.line());
@@ -206,9 +203,9 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
         emit(Instruction(popstack), n->token.line());
     }
     //get us ready for next run through
-    emit(Instruction(ldlocal, IDX), n->token.line()); //get value of current index
-    emit(Instruction(incr), n->token.line());        //increment it by 1
-    emit(Instruction(stlocal, IDX), n->token.line());
+    //emit(Instruction(ldlocal, IDX), n->token.line()); //get value of current index
+    emit(Instruction(inclocal, IDX), n->token.line());        //increment it by 1
+    //emit(Instruction(stlocal, IDX), n->token.line());
     emit(Instruction(jump, P1), n->token.line());  //jump back up to test expression
     int L2 = skipEmit(0); //target for loop escape.
     //now that we know where the loop body ends (L2),

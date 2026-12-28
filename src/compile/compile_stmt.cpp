@@ -4,6 +4,7 @@ void ByteCodeGenerator::emitReturn(astnode* n) {
     genCode(n->left, false);
     emit(Instruction(retval), n->token.line());  
 }
+
 void ByteCodeGenerator::emitPrint(astnode* n) {
     if (noisey) debug_log("Compiling Print Statement: \n");
     genExpression(n->left, false); 
@@ -58,13 +59,11 @@ void ByteCodeGenerator::emitLet(astnode* x) {
 void ByteCodeGenerator::emitIterator(astnode* n, int IDX, int SEQ) {
     //sets current index to 0
     emit(Instruction(ldconst, StackItem(0.0)), n->token.line());
-    //emit(Instruction(ldaddr, IDX));
     emit(Instruction(stlocal, IDX), n->token.line());
     //evaluate list expression and assign  the result a temp name
     //this way if passed a list constructor the list only gets built once.
     //as we use this temporary name to refer to the list moving forward.
     genExpression(n->right, false);
-    //emit(Instruction(ldaddr, SEQ));
     emit(Instruction(stlocal,SEQ), n->token.line());
 }
 
@@ -95,7 +94,6 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     emit(Instruction(ldlocal, SEQ), n->token.line()); //current list were iterating
     emit(Instruction(ldlocal, IDX), n->token.line());  // index of current position
     emit(Instruction(ldidx), n->token.line());         // get data at that index
-    //emit(Instruction(ldaddr, symTable.findReady(itexpr->left->token.getString()).addr)); //address of runtime iterator
     emit(Instruction(stlocal, symTable.findReady(itexpr->left->token.getString()).addr), n->token.line());       //store data to iterator name
     
     //whatever code user wants to perform 

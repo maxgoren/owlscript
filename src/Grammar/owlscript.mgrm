@@ -1,5 +1,6 @@
 terminal_list owlscript.mlex
 type_returned astnode*
+type_reduced SemanticRecord 
 sp ::= PROG
 PROG ::= OPTIMPORTLIST STMTLIST                                @mkProg
 OPTIMPORTLIST ::= IMPORTLIST
@@ -38,12 +39,15 @@ FORSTMT ::= TK_FOR TK_LPAREN OFEXPR TK_RPAREN BLOCKSTMT          @mkFor
 OFEXPR ::= TK_ID TK_OF AEXPR                                     @mkOf
 DEFSTMT ::= TK_FN TK_ID TK_LPAREN PARAMLIST TK_RPAREN BLOCKSTMT @mkFunc
 STRUCTSTMT ::= TK_CLASS TK_ID BLOCKSTMT TK_SEMI                 @mkStruct
-RETSTMT ::= TK_RETURN AEXPR TK_SEMI                             @mkRet
+RETSTMT ::= TK_RETURN OPTEXPR TK_SEMI                           @mkRet
+OPTEXPR ::= AEXPR
+OPTEXPR ::= # 
 EXPSTMT ::= AEXPR TK_SEMI                                       @mkExprStmt
-AEXPR ::= LOGICEXPR ASSOP AEXPR                                 @mkbinop
-AEXPR ::= LOGICEXPR
+AEXPR ::= TERNEXPR ASSOP AEXPR                                 @mkbinop
+AEXPR ::= TERNEXPR
+TERNEXPR ::= LOGICEXPR TK_QM AEXPR TK_COLON TERNEXPR           @mkTern
+TERNEXPR ::= LOGICEXPR
 LOGICEXPR ::= LOGICEXPR LOGOP COMPEXPR                          @mkbinop
-LOGICEXPR ::= LOGICEXPR TK_QM LOGICEXPR TK_COLON COMPEXPR       @mkTern
 LOGICEXPR ::= COMPEXPR
 COMPEXPR ::= COMPEXPR CMPOP RELEXPR                            @mkbinop
 COMPEXPR ::= RELEXPR

@@ -16,7 +16,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
                 if (m.type != OBJECT) {
                     retval += m.toString() + " ";
                 } else {
-                    if (seen.find(m.asObject()) == seen.end()) {
+                    if (seen.find(m.asObject()) == seen.end() || m.asObject()->type == STRING) {
                         retval += objectToString(m.asObject(), seen) + " ";
                     }
                 }
@@ -29,7 +29,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             while (!m.done()) {
                 if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASHMAP) {
                     ret += "\t\"" + m.get().getKey().toString();
-                    if (seen.find(m.get().getValue().asObject()) == seen.end()) {
+                    if (seen.find(m.get().getValue().asObject()) == seen.end() || m.get().getValue().asObject()->type == STRING) {
                         ret += "\" -> " + objectToString(m.get().getValue().asObject(), seen) + "\n";
                     }
                 }
@@ -49,7 +49,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
                     if (tmp.type != OBJECT) {
                         str += tmp.toString();
                     } else {
-                        if (seen.find(tmp.asObject()) == seen.end()) {
+                        if (seen.find(tmp.asObject()) == seen.end() || tmp.asObject()->type == STRING) {
                             str += objectToString(tmp.asObject(), seen);
                         } else {
                             str += "object(0x"+to_string(m.get().addr)+")";

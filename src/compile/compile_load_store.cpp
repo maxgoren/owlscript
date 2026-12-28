@@ -11,16 +11,11 @@ int runtimeDepth(int currDepth, int itemDepth) {
     return (currDepth - itemDepth);
 }
 
-void ByteCodeGenerator::emitLoadAddress(SymbolTableEntry& item, astnode* n) {
-    emit(Instruction(ldaddr, item.addr), n->token.line());
-    if (noisey) debug_log("LDADDR: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n");
-}
-
-void ByteCodeGenerator::emitLoad(astnode* n, bool needLvalue) {
+void ByteCodeGenerator::emitLoad(astnode* n, bool isLValue) {
     if (noisey) debug_log("Compiling ID expression: ");
-    SymbolTableEntry item = symTable.findReady(n->token.getString());
-    int depth = runtimeDepth(symTable.depth(), item.depth);
-    if (!needLvalue) {
+    if (!isLValue) {
+        SymbolTableEntry item = symTable.findReady(n->token.getString());
+        int depth = runtimeDepth(symTable.depth(), item.depth);
         if (depth == GLOBAL_SCOPE) {
             emit(Instruction(ldglobal, item.addr), n->token.line());
             if (noisey) debug_log("LDGLOBAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n");
@@ -79,16 +74,13 @@ void ByteCodeGenerator::emitStoreFuncInEnvironment(astnode* n, bool isLambda) {
     bool inClass = symTable.currentScopeIsClass();
     emit(Instruction(mkclosure, fn_info.constPoolIndex, fn_info.depth), n->token.line());
     if (inClass) {
-        emit(Instruction(ldaddr, fn_info.addr), n->token.line());
         emit(Instruction(stfield, fn_info.addr), n->token.line());
     } else {
         if (isLambda) return;
         int depth = runtimeDepth(symTable.depth(), fn_info.depth);
         if (fn_info.depth == GLOBAL_SCOPE) {
-            emit(Instruction(ldaddr, fn_info.addr), n->token.line());
             emit(Instruction(stglobal, fn_info.addr), n->token.line());
         } else {
-            emit(Instruction(ldaddr, fn_info.addr), n->token.line());
             emit(Instruction(stlocal, fn_info.addr), n->token.line());
         }
     }

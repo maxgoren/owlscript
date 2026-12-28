@@ -51,7 +51,7 @@ class IndexedList {
             return (fp+index) & (maxN-1);
         }
         void init() {
-            maxN = 4;
+            maxN = 8; //must always be power of 2.
             data = new StackItem[maxN];
             bp = 1;
             fp = 1;
