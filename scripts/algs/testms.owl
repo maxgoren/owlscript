@@ -1,0 +1,13 @@
+import mergesort;
+
+let a := [];
+let i := 0;
+while (i < 155555) {
+    a.append(random((165536)));
+    i++;
+}
+let start := clock();
+println "Sort " + a.size() + " items";
+sort(a);
+let time :=  clock() - start;
+println time + ", Sorted? " + isSorted(a);

@@ -352,8 +352,6 @@ astnode* mkConst(vector<SemanticRecord>& reducing) {
 astnode* mkImport(vector<SemanticRecord>& reducing) {
     reducing[0]->kind = STMTNODE;
     reducing[0]->stmt = IMPORT_STMT;
-    reducing[1]->kind = EXPRNODE;
-    reducing[1]->expr = ID_EXPR;
     reducing[0]->left = reducing[1].release();
     return reducing[0].release();
 }

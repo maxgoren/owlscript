@@ -1,3 +1,5 @@
+import "algs/mergesort";
+
 def map(let xs, let f) {
     if (typeOf(xs) != "list" or typeOf(f) != "closure") {
         println "invalid argument types.";
@@ -43,6 +45,15 @@ def reduce(let xs, let f) {
 fn min(let a, let b) {
     return (a < b) ? a:b;
 }
+
 fn max(let a, let b) {
     return (a < b) ? b:a;
+}
+
+fn sort(let xs, let cmp) {
+    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+        println "invalid argument types.";
+        return nil;
+    }
+
 }

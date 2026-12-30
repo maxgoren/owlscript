@@ -1,0 +1,66 @@
+def exch(let a, let l, let r) {
+    let tmp := a[l];
+    a[l] := a[r];
+    a[r] := tmp;
+}
+
+fn medof(let a, let l, let r) {
+    let m := (r+l)/2;
+    if (a[l] > a[r]) {
+        exch(a, l, r);
+    }
+    if (a[m] > a[r]) {
+        exch(a, m, r);
+    }
+    if (a[l] > a[r]) {
+        exch(a, l, r);
+    }
+    return m;
+}
+
+fn partition(let a, let l, let r) {
+    let v := l; 
+    let j := l+1;
+    while (j <= r) {
+        if (a[j] < a[l]) {
+            v++;
+            exch(a, j, v);
+        }
+        j++;
+    }
+    exch(a, l, v);
+    return v;
+}
+
+fn quicksort(let a, let l, let r) {
+    if (r - l < 10) {
+        let i := l;
+        while (i <= r) {
+            let j := i;
+            let v := a[j];
+            while (j > l && a[j - 1] > v) {
+                a[j] := a[j - 1];
+                j--;
+            }
+            a[j] := v;
+            i++;
+        }
+    } else {
+        let i := partition(a, l, r);
+        quicksort(a, l, i-1);
+        quicksort(a, i+1, r);
+    }
+}
+
+def isSorted(let xs) {
+    let i := 1;
+    let t := xs.size();
+    while (i < t) {
+        if (xs[i] < xs[i-1]) {
+            println xs[i] + " < " + xs[i - 1] + "?";
+            return false;
+        }
+        i++;
+    }
+    return true;
+}
