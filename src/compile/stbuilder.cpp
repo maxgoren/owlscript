@@ -141,6 +141,7 @@ void STBuilder::buildExpressionST(astnode* t, bool fromLet) {
             symTable->insert("scitr");
             symTable->insert("scclti");
             symTable->insert("sctrl");
+            symTable->insert("scaccum");
             buildExpressionST(t->left, true);
             buildExpressionST(t->right, false);
         } break;

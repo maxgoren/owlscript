@@ -335,16 +335,9 @@ astnode* mkKVPair(vector<SemanticRecord>& reducing) {
 
 astnode* mkSetComp(vector<SemanticRecord>& reducing) {
     astnode* nn = reducing[1].get();
-    if (nn->token.getSymbol() == TK_IF && reducing[0]->token.getSymbol() == TK_AS) {
-        auto it = reducing[0]->right;
-        while (it->next != nullptr) it = it->next;
-        it->next = reducing[2].release();
-        nn = reducing[0].release();
-    } else {
-        nn = reducing[1].release();
-        nn->left = reducing[0].release();
-        nn->right = reducing[2].release();
-    }
+    nn = reducing[1].release();
+    nn->left = reducing[0].release();
+    nn->right = reducing[2].release();
     nn->kind = EXPRNODE;
     nn->expr = SETCOMP_EXPR;
     return nn;

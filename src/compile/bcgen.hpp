@@ -21,6 +21,7 @@ class  ByteCodeGenerator {
         int scopeLevel();
         void emit(Instruction inst, int lno);
         int skipEmit(int numSpaces);
+        int placeHolder(int numSpaces);
         void skipTo(int loc);
         void restore();
         void emitBinaryOperator(astnode* n);
@@ -31,6 +32,8 @@ class  ByteCodeGenerator {
         void emitFieldAccess(astnode* n, bool isLvalue);
         void emitListOperation(astnode* listExpr);
         void emitComprehension(astnode* n);
+        void initializeAccumulator(int SEQ, int accum, int lno);
+        void emitDoComprehending(astnode* n, int IDX, int SEQ, int RET, int accum);
         void emitReturn(astnode* n);
         void emitPrint(astnode* n);
         void emitConstant(astnode* n);

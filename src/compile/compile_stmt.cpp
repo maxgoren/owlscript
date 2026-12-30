@@ -24,8 +24,7 @@ void ByteCodeGenerator::emitBlock(astnode* n) {
 
 void ByteCodeGenerator::emitClassDef(astnode* n) {
     if (noisey) debug_log("Compiling class Definition: "+n->left->token.getString()+"\n");
-    int L1 = skipEmit(0);
-    skipEmit(1);
+    int L1 = placeHolder(1);
     string name = n->left->token.getString();
     ClassObject* ent = symTable.lookupClass(name);
     ent->start_ip = L1+1;
@@ -63,7 +62,8 @@ void ByteCodeGenerator::emitIterator(astnode* n, astnode* listExpr, int IDX, int
     //evaluate list expression and assign  the result a temp name
     //this way if passed a list constructor the list only gets built once.
     //as we use this temporary name to refer to the list moving forward.
-    genExpression(listExpr, false);
+    if (listExpr->expr != SETCOMP_EXPR)
+        genCode(listExpr, false);
     emit(Instruction(stlocal,SEQ), n->token.line());
 }
 
@@ -108,8 +108,7 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     //we push the value at the current index of the list being iterated on to the stack
     //it's value is then stored by the name supplied by user for iterator object
     symTable.makeReady(itexpr->left->token.getString());
-    int L1 = skipEmit(0); 
-    skipEmit(1);
+    int L1 = placeHolder(1);
     emitIterAssign(n, IDX, SEQ);
     emit(Instruction(stlocal, symTable.findReady(itexpr->left->token.getString()).addr), n->token.line());       //store data to iterator name
     
@@ -126,8 +125,7 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
 void ByteCodeGenerator::emitWhile(astnode* n) {
     int P1 = skipEmit(0);
     genCode(n->left, false);
-    int L1 = skipEmit(0);
-    skipEmit(1);
+    int L1 = placeHolder(1);
     genCode(n->right, false);
     emit(Instruction(jump, P1), n->token.line());
     int L2 = skipEmit(0);
@@ -140,11 +138,9 @@ void ByteCodeGenerator::emitIfStmt(astnode* n) {
     if (n->right->token.getSymbol() == TK_ELSE) {
         astnode* lrc = n->right;
         genCode(n->left, false);
-        int L1 = skipEmit(0);
-        skipEmit(1);
+        int L1 = placeHolder(1);
         genCode(lrc->left, false);
-        int L2 = skipEmit(0);
-        skipEmit(1);
+        int L2 = placeHolder(1);
         genCode(lrc->right, false);
         int L3 = skipEmit(0);
         skipTo(L1);
@@ -154,8 +150,7 @@ void ByteCodeGenerator::emitIfStmt(astnode* n) {
         restore();
     } else {
         genCode(n->left, false);
-        int L1 = skipEmit(0);
-        skipEmit(1);
+        int L1 = placeHolder(1);
         genCode(n->right, false);
         int L2 = skipEmit(0);
         skipTo(L1);

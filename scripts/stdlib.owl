@@ -1,20 +1,45 @@
-fn map(let xs, let f) { 
-    let res := [];
-    for (t of xs) {
-        res.append(f(t));
+def map(let xs, let f) {
+    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+        println "invalid argument types.";
+        return nil;
     }
-    return res;
+   let ret := [];
+   for (x of xs) {
+	   ret.append(f(x));
+   }
+   return ret;
 }
 
-fn filter(let xs, let f) {
-    let res := [];
-    for (t of xs) {
-        if (f(t)) {
-            res.append(t);
-        }
+def filter(let xs, let f) {
+    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+        println "invalid argument types.";
+        return nil;
     }
-    return res;
+   let ret := [];
+   for (x of xs) {
+	   if (f(x)) {
+         ret.append(x);
+	   }
+   }
+   return ret;
 }
+
+def reduce(let xs, let f) {
+    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+        println "invalid argument types.";
+        return nil;
+    }
+   let accum := nil;
+   for (x of xs) {
+      if (accum == nil) {
+	      accum := x;
+      } else {
+	      accum := f(x, accum);
+      }
+   }
+   return accum;
+}
+
 fn min(let a, let b) {
     return (a < b) ? a:b;
 }

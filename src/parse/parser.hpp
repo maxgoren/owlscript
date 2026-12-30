@@ -25,9 +25,9 @@ class Parser {
         void doReduce(int next);
         void reduceBy(Production& X);
         void printCurrent(int state_num, Token& T);
-        int getNext(const int *table[], int state, int sym);
+        int getNext(const int *table[], int state, int sym, int maxrow);
         vector<SemanticRecord> removeFromStack(int numSym);
-        astnode* cleanUpAndAccept();
+        astnode* cleanUpAndAccept(bool did_panic);
         bool panicRecovery(int curr_state, int action, Token& curr_token);
     public:
         Parser(bool loud = false) ;

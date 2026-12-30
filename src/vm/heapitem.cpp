@@ -38,6 +38,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
                 else ret += " ";
             }
             ret += "}\n";
+            return ret;
         } else if (object->type == CLASS) {
             ClassObject* obj = object->asClass();
             string str = "(class) " + obj->name + " { ";

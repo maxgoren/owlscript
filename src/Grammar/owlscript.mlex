@@ -1,8 +1,8 @@
 {"as",TK_AS}
 {"if",TK_IF}
-{"or",TK_OR}
+{"or",TK_LOGIC_OR}
 {"of",TK_OF}
-{"and",TK_AND}
+{"and",TK_LOGIC_AND}
 {"fn",TK_FN}
 {"def",TK_FN}
 {"let",TK_LET}
@@ -12,6 +12,7 @@
 {"for",TK_FOR}
 {"nil",TK_NIL}
 {"else",TK_ELSE}
+{"into",TK_INTO}
 {"true",TK_TRUE}
 {"this",TK_THIS}
 {"from",TK_FROM}
@@ -54,7 +55,7 @@
 {">=",TK_GTE}
 {"<=",TK_LTE}
 {";",TK_SEMI}
-{"\|\|",TK_LOGIC_OR}
+{"[|][|]",TK_LOGIC_OR}
 {"&&",TK_LOGIC_AND}
 {"&\(",TK_LAMBDA}
 {"->",TK_PRODUCE}

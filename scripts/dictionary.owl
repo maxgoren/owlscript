@@ -13,3 +13,4 @@ dx.erase("uncle");
 dx.erase("yagota");
 println dx;
 println dx.size();
+println dx.getAt("flee");

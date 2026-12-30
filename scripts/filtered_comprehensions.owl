@@ -1,6 +1,3 @@
-let t := [ 1 .. 10 ];
-println [ 1 .. 10 as &(let j) -> { j+j+1; } ];
-println t;
-println [ 4 .. 8 as &(let j) -> { j+j+1; } if &(let q) -> { q % 2 != 0; } ];
-println t;
-println [ 3 .. 13 as &(let j) -> { j*j-1; } if &(let q) -> { q % 2 == 0; } ];
+println [ 4 .. 8 as &(let j) -> { j+j+1; } ];
+println [ 5 .. 9 as &(let j) -> { j+j+random(2); } if &(let q) -> { q % 2 == 0; } ];
+println [ 1 .. 10 if &(let q) -> { q % 2 == 0; } as &(let j) -> { j+j; } into &(let i, let j) -> { i+j; } ];

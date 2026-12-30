@@ -18,11 +18,13 @@ void Parser::advance() {
     tpos++;    
 }
 
-int Parser::getNext(const int *table[], int state, int sym) {
-    int N = table[state][0];
-    for (int i = 1; i < 2*N+1; i+=2) {
-        if (table[state][i] == sym || sym == TK_EOI && table[state][i] == DOLLARACCEPT) {
-            return i+1;
+int Parser::getNext(const int *table[], int state, int sym, int maxrow) {
+    if (state > -1 && state < maxrow) {
+        int N = table[state][0];
+        for (int i = 1; i < 2*N+1; i+=2) {
+            if (table[state][i] == sym || sym == TK_EOI && table[state][i] == DOLLARACCEPT) {
+                return i+1;
+            }
         }
     }
     return PARSE_ERR;
@@ -33,46 +35,39 @@ Parser::Parser(bool loud) {
 }
 
 void Parser::doShift(int next) {
-    if (debug_noise)
-        debug_log("SHIFT "+current().getString()+"\n");
+    if (debug_noise) debug_log("SHIFT "+current().getString()+"\n");
     st.push(next);
     semStack.emplace(new astnode(current()));
     advance();
 }
 
 vector<SemanticRecord> Parser::removeFromStack(int numSym) {
-    vector<SemanticRecord> tmp;
-    for (int i = 0; i < numSym; i++) {
+    vector<SemanticRecord> tmp(numSym);
+    for (int i = numSym-1; i >= 0; i--) {
         st.pop();
         if (!semStack.empty()) {
-            auto m = move(semStack.top());
-            if (m->token.getString() != "<nil>") {
-                tmp.emplace_back(move(m));
+            if (semStack.top()->token.getString() != "<nil>") {
+                tmp[i] = move(semStack.top());
             }
             semStack.pop();
         } else {
             display_err("Uh oh: Semantic Stack and Parse Stack have diverged");
         }
     }
-    reverse(tmp.begin(), tmp.end());
     return tmp;
 }
 
 void Parser::reduceBy(Production& X) {
-    if (debug_noise)
-        debug_log("REDUCE "+string(nonTermAsStr[X.lhs-DOLLARACCEPT])+"\n");
+    if (debug_noise) { debug_log("REDUCE "+string(nonTermAsStr[X.lhs-DOLLARACCEPT])+"\n"); }
     vector<SemanticRecord> tmp = removeFromStack(X.rhs.size());
     if (!X.actsym.empty()) {
-        if (debug_noise) 
-            debug_log("And do: "+X.actsym+"\n");
+        if (debug_noise) { debug_log("And do: "+X.actsym+"\n"); }
         auto func = actions.at(X.actsym.substr(1));
         semStack.emplace(move(func(tmp)));
-        if (debug_noise) 
-            preorder(semStack.top().get(), 1);
+        if (debug_noise) { preorder(semStack.top().get(), 1); }
     } else {
         if (X.rhs.empty()) {
-            astnode* t = new astnode(Token(TK_EOI, "Epsilon"));
-            semStack.emplace(move(t));
+            semStack.emplace(new astnode(Token(TK_EOI, "Epsilon")));
         } else {
             semStack.push(move(tmp.front()));
         }
@@ -82,11 +77,7 @@ void Parser::reduceBy(Production& X) {
 void Parser::doReduce(int next) {
     Production X = prod[abs(next)];
     reduceBy(X);
-    if (!st.empty()) {
-        next = getNext(goTab, st.top(), X.lhs);
-    } else {
-        next = PARSE_ERR;
-    }
+    next = st.empty() ? PARSE_ERR:getNext(goTab, st.top(), X.lhs, mgc_pgen_num_goTab_rows);
     if (next != PARSE_ERR) {
         st.push(goTab[st.top()][next]);
     }
@@ -96,7 +87,11 @@ void Parser::printCurrent(int state_num, Token& T) {
     debug_log("[ state: "+to_string(state_num)+"][ token: "+tokenStr[T.getSymbol()]+"]\n");
 }
 
-astnode* Parser::cleanUpAndAccept() {
+astnode* Parser::cleanUpAndAccept(bool did_panic) {
+    if (did_panic) {
+        cleanUpAST(semStack.top().release());
+        return nullptr;
+    }
     astnode* tmp = semStack.top().release();
     if (tmp->token.getString() == "Epsilon") {
         auto t = tmp;
@@ -124,12 +119,7 @@ bool Parser::panicRecovery(int curr_state, int action, Token& curr_token) {
         if (st.empty())
             break;
         curr_state = st.top();
-        if (curr_state < 0 || curr_state > mgc_pgen_num_actTab_rows) {
-            action = PARSE_ERR;
-            break;
-        } else {
-            action = getNext(actTab, curr_state, curr_token.getSymbol());
-        }
+        action = getNext(actTab, curr_state, curr_token.getSymbol(), mgc_pgen_num_actTab_rows);
     }
     if (st.empty() && action == PARSE_ERR) {
         while (!st_backup.empty()) {
@@ -153,27 +143,22 @@ astnode* Parser::parse(vector<Token>& tok, CharBuffer* buff) {
     while (!st.empty() && is_parsing) {
         Token curr_token = current();
         int curr_state = st.top();
-        int action = getNext(actTab, curr_state, curr_token.getSymbol());
-        if (action == PARSE_ERR) {
-            display_err("Syntax error at line "+to_string(curr_token.line())+":"+to_string(curr_token.column())+" - "+curr_token.getString());
-            display_err("\t '" + buff->getLine() + "'");
-            is_parsing = panicRecovery(curr_state, action, curr_token);
-            did_panic = true;
-        } else {
-            if (debug_noise) {
-                printCurrent(curr_state, curr_token);
-            }
+        int action = getNext(actTab, curr_state, curr_token.getSymbol(), mgc_pgen_num_actTab_rows);
+        if (action != PARSE_ERR) {
+            if (debug_noise) { printCurrent(curr_state, curr_token); }
             int rule = actTab[curr_state][action];
             if (rule > 0) {
                 doShift(rule);
             } else if (rule < 0) {
                 doReduce(rule);
             } else {
-                if (did_panic) {
-                    return nullptr;
-                }
-                return cleanUpAndAccept();
+                return cleanUpAndAccept(did_panic);
             }
+        } else {
+            display_err("Syntax error at line "+to_string(curr_token.line())+":"+to_string(curr_token.column())+" - "+curr_token.getString());
+            display_err("\t '" + buff->getLine() + "'");
+            is_parsing = panicRecovery(curr_state, action, curr_token);
+            did_panic = true;
         }
     }
     return nullptr;

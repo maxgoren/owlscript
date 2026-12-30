@@ -63,11 +63,9 @@ void ByteCodeGenerator::emitUnaryOperator(astnode* n) {
 void ByteCodeGenerator::emitTernaryExpr(astnode* n) {
     astnode* lrc = n->right;
     genCode(n->left, false);
-    int L1 = skipEmit(0);
-    skipEmit(1);
+    int L1 = placeHolder(1);
     genCode(lrc->left, false);
-    int L2 = skipEmit(0);
-    skipEmit(1);
+    int L2 = placeHolder(1);
     genCode(lrc->right, false);
     int L3 = skipEmit(0);
     skipTo(L1);
@@ -144,57 +142,84 @@ void ByteCodeGenerator::emitListOperation(astnode* listExpr) {
     }
 }
 
+void ByteCodeGenerator::emitDoComprehending(astnode* n, int IDX, int SEQ, int RET, int accum) {
+    // as == map, if == filter, into == reduce
+    int lno = n->token.line();
+    if (n->token.getString() == "as") {
+            emit(Instruction(call, -1, 1), lno);
+            emit(Instruction(list_append), lno); //result list
+            emit(Instruction(popstack), lno);
+    } else if (n->token.getString() == "if") {
+            emit(Instruction(call, -1, 1), lno);
+            int IL1 = placeHolder(1);
+            emit(Instruction(ldlocal, SEQ), lno); //current list were iterating
+            emit(Instruction(ldlocal, IDX), lno);  // index of current position
+            emit(Instruction(ldidx), lno);         // get data at that index
+            emit(Instruction(list_append), lno); // save result
+            int L2 = skipEmit(0);//jump to here if result of predicate is false.
+            emit(Instruction(popstack), lno);
+            skipTo(IL1);
+            emit(Instruction(brf, L2), lno); //backpatch branch on false to L2 to the space reserved at L1.
+            restore();
+    } else if (n->token.getString() == "into") {
+            emit(Instruction(call, -1, 2), lno);
+            emit(Instruction(stlocal, accum), lno);
+    }
+}
+
+void ByteCodeGenerator::initializeAccumulator(int SEQ, int accum, int lno) {
+    emit(Instruction(ldlocal,SEQ), lno);
+    emit(Instruction(ldconst, 0.0), lno);
+    emit(Instruction(ldidx), lno);
+    emit(Instruction(stlocal, accum), lno);
+}
+
+/* 
+
+ The current flow is naiive, though it allows a less rigid syntax. 
+    _single_ function comprehensions behave exactly as one would expect, immutable list in, result list out.
+    - [ xs into lambda(x,y)-> n ] creates no intermediate lists, it gathers into an accumulator.
+    - [ xs as lambda ] creates no intermediary list
+ The 'problem' is how _chained_ comprehensions compile to build intermediate lists:    
+    - [ xs as lambda if predicate ] creates one: xs -> lambda -> xsp, xsp -> predicate -> result
+    - [ xs if predicate as lambda if predicate ] creates two: xs -> predicate -> xsp, xsp -> lambda -> xspp, xspp -> predicate -> result
+ Chains ending with a 'into' create the same number of intermediate lists as those that don't.
+     - [ xs if predicate as lambda if predicate into &(x,y)-> n ] creates the same two intermediate lists as the expression above.
+    TODO: de-forest / lambda lift 
+*/
 void ByteCodeGenerator::emitComprehension(astnode* n) {
-    bool is_filtered = n->right && n->right->next;
+    if (n->left->expr == SETCOMP_EXPR) {
+        emitComprehension(n->left);
+    }
+    bool isReduce = n->token.getString() == "into";
+    int lno = n->token.line();
     int IDX = symTable.lookup("scitr").addr; //Index into list    
     int SEQ = symTable.lookup("scclti").addr; // list to iterate over
     int RET = symTable.lookup("sctrl").addr; //result list
-    //Create & store result list
-    emit(Instruction(mklist), n->token.line());
-    emit(Instruction(stlocal, RET), n->token.line());
+    int accum = symTable.lookup("scaccum").addr;// accumulator
+    //Create & store accumulator/result list
+    if (isReduce) {
+        emit(Instruction(ldconst, 0.0), lno);
+    } else {
+        emit(Instruction(mklist), lno);
+    }
+    emit(Instruction(stlocal, RET), lno);
     //generate code for the input list expression
     emitIterator(n, n->left, IDX, SEQ);
-    
+    //set up accumulator
+    initializeAccumulator(SEQ, accum, lno);
     // loop test expr: index < list.length (IDX < length(SEQ))
     int P1 = skipEmit(0); //jump target
     emitIterTest(n, IDX, SEQ);
-    //Because we dont yet know the address for the fail branch, 
-    //we reserve a space to back patch it into (L1)
-    int L1 = skipEmit(0); 
-    skipEmit(1);
-    //start of loop body, at the beginning of each iteration
-    //we push the value at the current index of the list being iterated on to the stack
-    //to be used as input to lambda which is called, storing the result at current idx
-    emit(Instruction(ldlocal, RET), n->token.line()); //result list
+    int L1 = placeHolder(1);
+    emit(Instruction(ldlocal, isReduce ? accum:RET), lno);
     emitIterAssign(n, IDX, SEQ);
-    //We have regular application and filtered application.
-    //filtered application appends result to new list _iff input value matches a predicate_
-    if (is_filtered) {
-        genCode(n->right->next, false); //get predicate expression
-        emit(Instruction(call, -1, 1), n->token.line()); //execute it
-        int IL1 = skipEmit(0); //will backpatch branch on false once we know jump point.
-        skipEmit(1);
-        emit(Instruction(ldlocal, SEQ), n->token.line()); //current list were iterating
-        emit(Instruction(ldlocal, IDX), n->token.line());  // index of current position
-        emit(Instruction(ldidx), n->token.line());         // get data at that index
-        genExpression(n->right, false);  //get 'as' lambda
-        emit(Instruction(call, -1, 1), n->token.line()); // execute it
-        emit(Instruction(list_append), n->token.line()); // save result
-        int L2 = skipEmit(0);//jump to here if result of predicate is false.
-        emit(Instruction(popstack), n->token.line());
-        skipTo(IL1);
-        emit(Instruction(brf, L2), n->token.line()); //backpatch branch on false to L2 to the space reserved at L1.
-        restore();
-    } else {
-        genExpression(n->right, false);
-        emit(Instruction(call, -1, 1), n->token.line());
-        emit(Instruction(list_append), n->token.line()); //result list
-        emit(Instruction(popstack), n->token.line());
-    }
+    genExpression(n->right, false);
+    emitDoComprehending(n, IDX, SEQ, RET, accum);
     //get us ready for next run through
     emitIterUpdate(n, IDX, P1, L1);
-
-    emit(Instruction(ldlocal, RET), n->token.line());
+    //leave the result list or accumulator on stack when done.
+    emit(Instruction(ldlocal, isReduce ? accum:RET), lno);
 }
 
 void ByteCodeGenerator::markVariablesAsReadyToUse(astnode* n) {

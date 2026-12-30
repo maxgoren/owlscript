@@ -62,6 +62,7 @@ FACT ::= TK_NOT LCOMPEXPR                                           @unary
 FACT ::= LCOMPEXPR
 LCOMPEXPR ::= LCOMPEXPR TK_AS POST                              @mkSetComp
 LCOMPEXPR ::= LCOMPEXPR TK_IF POST                              @mkSetComp
+LCOMPEXPR ::= LCOMPEXPR TK_INTO POST                            @mkSetComp
 LCOMPEXPR ::= POST
 POST ::= POST TK_PERIOD PRI                                     @mkDotted
 POST ::= POST TK_RANGE PRI                                      @mkbinop

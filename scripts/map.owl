@@ -1,7 +1,20 @@
-def map(let xs, let f) {
-   let ret := [];
-   for (x of xs) {
-	ret.append(f(x));
-   }
-   return ret;
+import stdlib;
+
+def sum(let xs) {
+   return reduce(xs, &(let i, let j) -> { i+j; });
 }
+def avg(let xs) {
+   return sum(xs)/xs.size();
+}
+def listmin(let xs) {
+   return reduce(xs, min);
+}
+def listmax(let xs) {
+   return reduce(xs, max);
+}
+
+println sum([ 1 .. 5 ]);
+println avg([ 1 .. 5 ]);
+println listmin([ 13 .. 24 ]);
+println listmax([ 13 .. 24 ]);
+println sum(15, "ayo");

@@ -126,6 +126,12 @@ int ByteCodeGenerator::skipEmit(int numSpaces) {
     return cpos;
 }
 
+int ByteCodeGenerator::placeHolder(int numSpaces) {
+    int ret = cpos;
+    cpos += numSpaces;
+    return ret;
+}
+
 void ByteCodeGenerator::skipTo(int loc) {
     cpos = loc;
 }

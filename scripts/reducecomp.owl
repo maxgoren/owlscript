@@ -1,0 +1,5 @@
+let x := 3, y := 9; 
+println [ x .. y if &(let i) -> { i % 2 != 0; } into &(let i, let j) -> { i + j; } ];
+println [ 3 .. 7 into &(let i, let j) -> { i+j; } ];
+println [ 13 .. 24 into &(let i, let j) -> { i < j ? i:j; } ];
+println [ x .. y as &(let i) -> { i+i+1; } if &(let j) -> { (j % 3 == 0) and (j % 5 == 0); } ];
