@@ -55,7 +55,7 @@ void ByteCodeGenerator::emitLet(astnode* x) {
     }
 }
 
-void ByteCodeGenerator::emitIterator(astnode* n, astnode* listExpr, int IDX, int SEQ) {
+void ByteCodeGenerator::emitIterSetup(astnode* n, astnode* listExpr, int IDX, int SEQ) {
     //sets current index to 0
     emit(Instruction(ldconst, StackItem(0.0)), n->token.line());
     emit(Instruction(stlocal, IDX), n->token.line());
@@ -100,7 +100,7 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     // set up Iterator object
     astnode* itexpr = n->left;
     astnode* listexpr = itexpr->right;
-    emitIterator(itexpr, listexpr, IDX, SEQ);
+    emitIterSetup(itexpr, listexpr, IDX, SEQ);
     // loop test expr: index < list.length
     int P1 = skipEmit(0);
     emitIterTest(n, IDX, SEQ);

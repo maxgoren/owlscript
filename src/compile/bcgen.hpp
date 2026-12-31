@@ -31,9 +31,6 @@ class  ByteCodeGenerator {
         void emitListAccess(astnode* n, bool isLvalue);
         void emitFieldAccess(astnode* n, bool isLvalue);
         void emitListOperation(astnode* listExpr);
-        void emitComprehension(astnode* n);
-        void initializeAccumulator(int SEQ, int accum, int lno);
-        void emitDoComprehending(astnode* n, int IDX, int SEQ, int RET, int accum);
         void emitReturn(astnode* n);
         void emitPrint(astnode* n);
         void emitConstant(astnode* n);
@@ -50,7 +47,10 @@ class  ByteCodeGenerator {
         void emitLet(astnode* n);
         void emitWhile(astnode* n);
         void emitForeach(astnode* n);
-        void emitIterator(astnode* n, astnode* listExpr, int idx, int seq);
+        void emitComprehension(astnode* n);
+        void emitInitAccumulator(int SEQ, int accum, int lno);
+        void emitAsIfIntoExprs(astnode* n, int IDX, int SEQ, int RET, int accum);
+        void emitIterSetup(astnode* n, astnode* listExpr, int idx, int seq);
         void emitIterTest(astnode* n, int idx, int seq);
         void emitIterAssign(astnode* n, int IDX, int SEQ);
         void emitIterUpdate(astnode* n, int IDX, int P1, int L1);

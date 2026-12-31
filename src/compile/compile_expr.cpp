@@ -20,6 +20,7 @@ void ByteCodeGenerator::emitBinaryOperator(astnode* n) {
         emitStore(n);
     } else {
         if (noisey) debug_log("Compiling BinOp: "+n->token.getString()+"\n");
+        
         genCode(n->left,  false);
         genCode(n->right, false);
         switch (n->token.getSymbol()) {
@@ -40,6 +41,7 @@ void ByteCodeGenerator::emitBinaryOperator(astnode* n) {
         }
     }
 }
+
 void ByteCodeGenerator::emitUnaryOperator(astnode* n) {
     switch (n->token.getSymbol()) {
         case TK_INCREMENT: { 
@@ -142,32 +144,32 @@ void ByteCodeGenerator::emitListOperation(astnode* listExpr) {
     }
 }
 
-void ByteCodeGenerator::emitDoComprehending(astnode* n, int IDX, int SEQ, int RET, int accum) {
+void ByteCodeGenerator::emitAsIfIntoExprs(astnode* n, int IDX, int SEQ, int RET, int accum) {
     // as == map, if == filter, into == reduce
     int lno = n->token.line();
     if (n->token.getString() == "as") {
-            emit(Instruction(call, -1, 1), lno);
-            emit(Instruction(list_append), lno); //result list
-            emit(Instruction(popstack), lno);
+        emit(Instruction(call, -1, 1), lno);
+        emit(Instruction(list_append), lno); //result list
+        emit(Instruction(popstack), lno);
     } else if (n->token.getString() == "if") {
-            emit(Instruction(call, -1, 1), lno);
-            int IL1 = placeHolder(1);
-            emit(Instruction(ldlocal, SEQ), lno); //current list were iterating
-            emit(Instruction(ldlocal, IDX), lno);  // index of current position
-            emit(Instruction(ldidx), lno);         // get data at that index
-            emit(Instruction(list_append), lno); // save result
-            int L2 = skipEmit(0);//jump to here if result of predicate is false.
-            emit(Instruction(popstack), lno);
-            skipTo(IL1);
-            emit(Instruction(brf, L2), lno); //backpatch branch on false to L2 to the space reserved at L1.
-            restore();
+        emit(Instruction(call, -1, 1), lno);
+        int IL1 = placeHolder(1);
+        emit(Instruction(ldlocal, SEQ), lno); //current list were iterating
+        emit(Instruction(ldlocal, IDX), lno);  // index of current position
+        emit(Instruction(ldidx), lno);         // get data at that index
+        emit(Instruction(list_append), lno); // save result
+        int L2 = skipEmit(0);//jump to here if result of predicate is false.
+        emit(Instruction(popstack), lno);
+        skipTo(IL1);
+        emit(Instruction(brf, L2), lno); //backpatch branch on false to L2 to the space reserved at L1.
+        restore();
     } else if (n->token.getString() == "into") {
-            emit(Instruction(call, -1, 2), lno);
-            emit(Instruction(stlocal, accum), lno);
+        emit(Instruction(call, -1, 2), lno);
+        emit(Instruction(stlocal, accum), lno);
     }
 }
 
-void ByteCodeGenerator::initializeAccumulator(int SEQ, int accum, int lno) {
+void ByteCodeGenerator::emitInitAccumulator(int SEQ, int accum, int lno) {
     emit(Instruction(ldlocal,SEQ), lno);
     emit(Instruction(ldconst, 0.0), lno);
     emit(Instruction(ldidx), lno);
@@ -205,17 +207,15 @@ void ByteCodeGenerator::emitComprehension(astnode* n) {
     }
     emit(Instruction(stlocal, RET), lno);
     //generate code for the input list expression
-    emitIterator(n, n->left, IDX, SEQ);
-    //set up accumulator
-    initializeAccumulator(SEQ, accum, lno);
-    // loop test expr: index < list.length (IDX < length(SEQ))
-    int P1 = skipEmit(0); //jump target
+    emitIterSetup(n, n->left, IDX, SEQ);
+    emitInitAccumulator(SEQ, accum, lno);
+    int P1 = skipEmit(0); //jump target  loop test expr: index < list.length (IDX < length(SEQ));
     emitIterTest(n, IDX, SEQ);
     int L1 = placeHolder(1);
     emit(Instruction(ldlocal, isReduce ? accum:RET), lno);
     emitIterAssign(n, IDX, SEQ);
     genExpression(n->right, false);
-    emitDoComprehending(n, IDX, SEQ, RET, accum);
+    emitAsIfIntoExprs(n, IDX, SEQ, RET, accum);
     //get us ready for next run through
     emitIterUpdate(n, IDX, P1, L1);
     //leave the result list or accumulator on stack when done.

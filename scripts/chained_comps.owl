@@ -1,0 +1,6 @@
+import stdlib;
+
+println [ 1 .. 15 if even as &(let q) -> { q*q+1; } ];
+println [ 1 .. 15 as &(let q) -> { q*q+1; } if even ];
+println [ 1 .. 15 if odd as &(let q) -> { q*q+1; } ];
+println [ 1 .. 15 as &(let q) -> { q*q+1; } if odd ];

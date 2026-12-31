@@ -9,7 +9,12 @@ StackItem openFile(VM& vm, vector<StackItem> args) {
     auto modeStr = args[0].toString();
     std::ios::openmode mode = (modeStr == "w") ? std::ios::out : std::ios::in;
     auto file = std::make_unique<std::fstream>(fnameStr, mode);
-    return !file->is_open() ? StackItem():StackItem((double)vm.registerFile(move(file))); 
+    if (file->is_open()) { 
+        return StackItem((double)vm.registerFile(move(file)));
+    } else {
+        display_err("Error: Could not open '" + fnameStr + "'");
+    }
+    return StackItem();
 }
 
 StackItem closeFile(VM& vm, vector<StackItem> args) { 
@@ -27,10 +32,15 @@ StackItem slurpFile(VM& vm, vector<StackItem> args) {
     }
     auto fid = args[0].asInt();
     fstream* fs = vm.getFile(fid);
-    ostringstream ss;
-    ss << fs->rdbuf();
-    string strout = ss.str();
-    return StackItem(alloc.alloc(strout)); 
+    if (fs->is_open()) {
+        ostringstream ss;
+        ss << fs->rdbuf();
+        string strout = ss.str();
+        return StackItem(alloc.alloc(strout));
+    } else {
+        display_err("An error occured trying to read contents of file: File is not open.\n");
+    }
+    return StackItem();
 }
 
 StackItem readFile(VM& vm, vector<StackItem> args) { 
@@ -40,7 +50,11 @@ StackItem readFile(VM& vm, vector<StackItem> args) {
     auto fid = (int)args[0].numval;
     fstream* fs = vm.getFile(fid);
     string strout;
-    getline(*fs, strout);
+    if (fs->is_open() && !fs->eof()) {
+        getline(*fs, strout);
+    } else {
+        display_err("An error occurred trying to read file.");
+    }
     return StackItem(alloc.alloc(strout)); 
 }
 
@@ -59,7 +73,7 @@ StackItem isFileEOF(VM& vm, vector<StackItem> args) {
     }
     auto fid = (int)args[0].numval;
     fstream* fs = vm.getFile(fid);
-    return StackItem(fs->eof());
+    return StackItem(fs->is_open() && fs->eof());
 }
 
 StackItem writeFile(VM& vm, vector<StackItem> args) { 
@@ -69,6 +83,10 @@ StackItem writeFile(VM& vm, vector<StackItem> args) {
     auto fid = (int)args[1].numval;
     auto item = args[0];
     fstream* fs = vm.getFile(fid);
-    *fs << item.toString();
+    if (fs->is_open()) {
+        *fs << item.toString();
+    } else {
+        display_err("Error: can't write to a closed file.");
+    }
     return fid;
 }

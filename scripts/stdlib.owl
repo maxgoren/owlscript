@@ -50,10 +50,18 @@ fn max(let a, let b) {
     return (a < b) ? b:a;
 }
 
+fn even(let a) {
+    return a % 2 == 0;
+}
+
+fn odd(let a) {
+    return !even(a);
+}
+
 fn sort(let xs, let cmp) {
-    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+    if (typeOf(xs) != "list" or typeOf(cmp) != "closure") {
         println "invalid argument types.";
         return nil;
     }
-
+    mergesort(xs, cmp);
 }
