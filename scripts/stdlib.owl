@@ -1,7 +1,7 @@
 import "algs/mergesort";
 
 def map(let xs, let f) {
-    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+    if (Types.typeOf(xs) != "list" or Types.typeOf(f) != "closure") {
         println "invalid argument types.";
         return nil;
     }
@@ -13,7 +13,7 @@ def map(let xs, let f) {
 }
 
 def filter(let xs, let f) {
-    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+    if (Types.typeOf(xs) != "list" or Types.typeOf(f) != "closure") {
         println "invalid argument types.";
         return nil;
     }
@@ -27,7 +27,7 @@ def filter(let xs, let f) {
 }
 
 def reduce(let xs, let f) {
-    if (typeOf(xs) != "list" or typeOf(f) != "closure") {
+    if (Types.typeOf(xs) != "list" or Types.typeOf(f) != "closure") {
         println "invalid argument types.";
         return nil;
     }
@@ -58,10 +58,10 @@ fn odd(let a) {
     return !even(a);
 }
 
-fn sort(let xs, let cmp) {
-    if (typeOf(xs) != "list" or typeOf(cmp) != "closure") {
-        println "invalid argument types.";
+fn sort(let xs) {
+    if (Types.typeOf(xs) != "list") {
+        println "invalid arguments";
         return nil;
     }
-    mergesort(xs, cmp);
+    mergesort(xs);
 }

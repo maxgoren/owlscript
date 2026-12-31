@@ -7,10 +7,10 @@
 
 string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
     if (object != nullptr) {
-        seen.insert(object);
         if (object->type == STRING) {
             return *(object->strval);
         } else if (object->type == LIST) {
+            seen.insert(object);
             string retval = "[";
             for (auto m : *object->asList()) {
                 if (m.type != OBJECT) {
@@ -24,6 +24,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             retval += "]";
             return retval;
         } else if (object->type == HASHMAP) {
+            seen.insert(object);
             string ret = "(hashmap) {\n";
             auto m = object->asDict()->iter(); 
             while (!m.done()) {
@@ -40,6 +41,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             ret += "}\n";
             return ret;
         } else if (object->type == CLASS) {
+            seen.insert(object);
             ClassObject* obj = object->asClass();
             string str = "(class) " + obj->name + " { ";
             if (object->asClass()->instantiated) {
@@ -64,13 +66,43 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             str += "} ";
             return str;
         }
+    } else if (object->type == MODULE) {
+        return "(Module) " + object->asModule()->name;
     }
     return "";
 }
 
 
+bool listsEqual(IndexedList* lhs, IndexedList* rhs) {
+    if (lhs == nullptr || rhs == nullptr)
+        return false;
+    auto lit = lhs->begin(), rit = rhs->begin();
+    while (lit != lhs->end() && rit != rhs->end()) {
+        if (!(*lit).equals(*rit)) {
+            return false;
+        }
+        lit++; rit++;
+    }
+    return lit == lhs->end() && rit == rhs->end();
+}
+
+bool modulesEqual(Module* lhs, Module* rhs) {
+    if (lhs == nullptr || rhs == nullptr)
+        return false;
+    if (lhs->name == rhs->name) {
+        return true;
+    }
+    return false;
+}
+
 void freeClass(ClassObject* obj) {
     if (obj != nullptr) {
         delete obj;
+    }
+}
+
+void freeModule(Module* m) {
+    if (m != nullptr) {
+        delete m;
     }
 }

@@ -1,0 +1,8 @@
+let fx := Files.open(args[3], "r");
+let lx := Files.slurp(fx);
+Files.close(fx);
+let dx := Strings.split(lx, "\n");
+println dx.size() + ": ";
+for (x of dx) {
+	println x;
+}

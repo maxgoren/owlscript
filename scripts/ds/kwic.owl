@@ -1,13 +1,13 @@
 def getListOfLines(let filename) {
-    let fx := openFile(filename, "r"); 
-    let xx := slurpFile(fx); 
-    closeFile(fx);
-    return split(xx, "\n");
+    let fx := Files.open(filename, "r"); 
+    let xx := Files.slurp(fx); 
+    Files.close(fx);
+    return Strings.split(xx, "\n");
 }
 
 
 def countWordsOnLine(let counts, let line, let i) {
-    let tx := split(line, " ");
+    let tx := Strings.split(line, " ");
     for (t of tx) {
         t := t.trim();
         if (counts.contains(t)) {
@@ -30,12 +30,12 @@ def countWords(let xs) {
     return counts;
 }
 
-def main() {
     let xs := getListOfLines(args[3]);
     let counts := countWords(xs);
     let tt := counts.getAt(args[4]);
     for (m of tt) {
         println m + ": " + xs[m];
     }
-    println "Total count of '" + args[4] + "': " + tt.size();
-}
+    if (tt != nil) {
+        println "Total count of '" + args[4] + "': " + tt.size();
+    }

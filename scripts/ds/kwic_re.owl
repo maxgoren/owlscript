@@ -1,7 +1,7 @@
-let fx := openFile(args[3], "r"); 
-let xx := slurpFile(fx); 
-closeFile(fx);
-let xs := split(xx, "\n");
+let fx := Files.open(args[3], "r"); 
+let xx := Files.slurp(fx); 
+Files.close(fx);
+let xs := xx.split("\n");
 let i := 0;
 let pat := args[4];
 println pat;

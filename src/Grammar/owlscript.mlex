@@ -17,6 +17,7 @@
 {"this",TK_THIS}
 {"from",TK_FROM}
 {"sqrt",TK_SQRT}
+{"const",TK_CONSTANT}
 {"floor",TK_FLOOR}
 {"while",TK_WHILE}
 {"false",TK_FALSE}

@@ -1,9 +1,9 @@
 import redblacktree;
 
-let fx := openFile(args[3], "r"); 
-let xx := slurpFile(fx); 
-closeFile(fx);
-let xs := split(xx, "\n");
+let fx := Files.open(args[3], "r"); 
+let xx := Files.slurp(fx); 
+Files.close(fx);
+let xs := Strings.split(xx, "\n");
 let i := 0;
 let total := 0;
 let tree := nil;

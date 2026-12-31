@@ -24,7 +24,8 @@ void cleanUpAST(astnode* node) {
         cleanUpAST(node->next);
         cleanUpAST(node->left);
         cleanUpAST(node->right);
-        delete node;
+        if (node != nullptr)
+            delete node;
     }
 }
 

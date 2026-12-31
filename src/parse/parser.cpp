@@ -89,10 +89,11 @@ void Parser::printCurrent(int state_num, Token& T) {
 
 astnode* Parser::cleanUpAndAccept(bool did_panic) {
     if (did_panic) {
-        cleanUpAST(semStack.top().release());
         return nullptr;
     }
-    astnode* tmp = semStack.top().release();
+    auto m = move(semStack.top());
+    semStack.pop();
+    auto tmp = m.release();
     if (tmp->token.getString() == "Epsilon") {
         auto t = tmp;
         tmp = tmp->next;

@@ -11,6 +11,7 @@ class ConstPool {
     friend class GarbageCollector;
         unordered_map<string, int> stringPool;
         unordered_map<string, int> builtins;
+        unordered_map<string, int> modules;
         StackItem* data;
         int sysargs;
         int n;

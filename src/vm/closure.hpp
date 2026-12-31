@@ -58,6 +58,7 @@ struct Closure {
 
 string closureToString(Closure* closure);
 string nativeFuncToString(Primitive* fn);
+string moduleToString(Module* m);
 void freeClosure(Closure* cl);
 void freeBuiltin(Primitive* fn);
 

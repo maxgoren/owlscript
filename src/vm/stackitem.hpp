@@ -1,6 +1,7 @@
 #ifndef stackitem_hpp
 #define stackitem_hpp
 #include <iostream>
+#include <unordered_map>
 #include "heapitem.hpp"
 using namespace std;
 
@@ -60,9 +61,13 @@ struct ClassObject  {
     }
 };
 
-string classToString(ClassObject* obj);
+struct Module {
+    string name;
+    unordered_map<string, StackItem> methods;
+    Module(string n = "") : name(n) { }
+};
+
 void freeClass(ClassObject* obj);
-string listToString(IndexedList* list);
 
 
 #endif

@@ -55,6 +55,13 @@ void GarbageCollector::markObjects() {
                         curr->closure->env->marked = GREY;
                         fq.push(curr->closure->env);
                     }
+                } else if (curr->type == MODULE && curr->module != nullptr) {
+                    for (auto & m : curr->module->methods) {
+                        if (m.second.type == OBJECT && (m.second).objval->marked == WHITE) {
+                            m.second.objval->marked = GREY;
+                            fq.push(m.second.objval);
+                        }
+                    }
                 }
                 curr->marked = BLACK;
         } else if (cur != nullptr && cur->kind == AR) {

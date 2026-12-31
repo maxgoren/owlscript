@@ -1,14 +1,14 @@
 import quicksort;
 
-let xs := [ 1 .. 155331 ];
+let xs := [ 1 .. 150 ];
 let i := 0;
 while (i < xs.size()) {
-    let p := random(155331);
+    let p := random(100);
     exch(xs, i, p);
     i++;
 }
-let startTime := clock();
+let startTime := System.clock();
 quicksort(xs, 0, xs.size() - 1);
 print xs.size() + ", ";
-print clock() - startTime;
+print System.clock() - startTime;
 println ", Sorted? " + isSorted(xs);

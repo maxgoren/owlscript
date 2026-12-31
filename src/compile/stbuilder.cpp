@@ -176,41 +176,58 @@ STBuilder::STBuilder() {
 }
 
 void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
-    installPrimitive(st, "openFile", 2, &openFile);
-    installPrimitive(st, "closeFile", 1, &closeFile);
-    installPrimitive(st, "isOpen",1, &isFileOpen);
-    installPrimitive(st, "isEOF", 1, &isFileEOF);
-    installPrimitive(st, "slurpFile", 1, &slurpFile);
-    installPrimitive(st, "readFile", 1, &readFile);
-    installPrimitive(st, "writeFile", 2, &writeFile);
 
-    installPrimitive(st, "readInput", 1, &readInput);
-    installPrimitive(st, "parseInt", 1, &parseInt);
-    installPrimitive(st, "parseReal", 1, &parseReal);
-    installPrimitive(st, "toString", 1, &toString);
-    installPrimitive(st, "match", 2, &matchRE);
-    installPrimitive(st, "replace", 3, &matchRE);
-    installPrimitive(st, "trim", 2, &trim);
-    installPrimitive(st, "substr", 3, &substr);
-    installPrimitive(st, "hash", 1, &hashValue);
-    installPrimitive(st, "split", 2, &split);
+    installModule(st, "Files", {
+        {"open", 2, &openFile},
+        {"close", 1, &closeFile},
+        {"isOpen", 1, &isFileOpen},
+        {"isEOF", 1, &isFileEOF},
+        {"slurp", 1, &slurpFile},
+        {"read", 1, &readFile},
+        {"write", 2, &writeFile}
+    });
 
-    installPrimitive(st, "typeOf", 1, &typeOf);
-    installPrimitive(st, "instanceOf", 1, &instOf);
-    installPrimitive(st, "clock", 0, &clock);
-    installPrimitive(st, "ord", 1, &ord);
-    installPrimitive(st, "chr", 1, &chr);
-    installPrimitive(st, "cos", 1, &mathcos);
-    installPrimitive(st, "sin", 1, &mathsin);
-    installPrimitive(st, "tan", 1, &mathtan);
-    installPrimitive(st, "log", 1, &mathlog);
-    installPrimitive(st, "abs", 1, &mathabs);
+    installModule(st, "Strings", {
+        { "split", 2, &split },
+        { "hash", 1, &hashValue },
+        { "match", 2, &matchRE },
+        { "toString", 1, &toString },
+        { "parseInt", 1, &parseInt },
+        { "parseReal", 1, &parseReal },
+        { "replace", 3, &matchRE },
+        { "trim", 2, &trim },
+        { "substr", 3, &substr }
+    });
+    
+    installModule(st, "System", {
+        { "readInput", 1, &readInput },
+        { "clock", 0, &clock }
+    });
+    
+    installModule(st, "Types", {
+        { "typeOf", 1, &typeOf },
+        { "instanceOf", 1, &instOf },
+        { "ord", 1, &ord },
+        { "chr", 1, &chr }
+    });
+    
+    installModule(st, "Math", {
+        { "cos", 1, &mathcos },
+        { "sin", 1, &mathsin },
+        { "tan", 1, &mathtan },
+        { "log", 1, &mathlog },
+        { "abs", 1, &mathabs }
+    });
+
+    installModule(st, "Maps", {
+        {"add", 4, &hashTableAddItem},
+        {"getAt", 3, &hashTableGetItem},
+        {"erase", 3, &hashTableEraseItem},
+        {"contains", 3, &containerSearch},
+        {"entrySet", 1, &hashTableEntrySet}
+    });
+    
     installPrimitive(st, "Dict", 1, &hashTableCreate);
-    installPrimitive(st, "add", 4, &hashTableAddItem);
-    installPrimitive(st, "getAt", 3, &hashTableGetItem);
-    installPrimitive(st, "erase", 3, &hashTableEraseItem);
-    installPrimitive(st, "contains", 3, &containerSearch);
-    installPrimitive(st, "entrySet", 1, &hashTableEntrySet);
     IndexedList* nargs = new IndexedList();
     for (string arg : args) {
         nargs->push_back(alloc.alloc(arg));

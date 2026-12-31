@@ -133,6 +133,10 @@ class GCAllocator {
                     freeClass(item->object);
                     item->object = nullptr;
                 } break;
+                case MODULE: {
+                    freeModule(item->module);
+                    item->module = nullptr;
+                } break;
                 default:
                     break;
             };
@@ -190,6 +194,12 @@ class GCAllocator {
             GCItem* x = next();
             x->type = CLOSURE;
             x->closure = c;
+            return x;
+        }
+        GCItem* alloc(Module* m) {
+            GCItem* x = next();
+            x->type = MODULE;
+            x->module = m;
             return x;
         }
         GCItem* alloc(IndexedList* l) {

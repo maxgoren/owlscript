@@ -7,6 +7,16 @@ void installPrimitive(ScopingST* st, string name, int numArgs, PrimFunc func) {
     st->makeReady(name);
 }
 
+void installModule(ScopingST* st, string pkgName, const vector<tuple<string,int,PrimFunc>>& methods) {
+    Module* m = new Module(pkgName);
+    for (auto [name, numArgs, fn] : methods) {
+        m->methods.emplace(name, StackItem(alloc.alloc(new Primitive(name, numArgs, fn))));
+    }
+    int cpidx = st->getConstPool()->insert(alloc.alloc(m));
+    st->insert(pkgName, cpidx);
+    st->makeReady(pkgName);
+}
+
 StackItem clock(VM& vm, vector<StackItem> args) {
     return StackItem((double)clock()/CLOCKS_PER_SEC);
 }

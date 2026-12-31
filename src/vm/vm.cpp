@@ -11,16 +11,21 @@ void VM::init(const vector<Instruction>& cp, int verbosity) {
     if (warm == false) {
         for (auto [name, addr] : constPool.builtIns()) {
             auto tmp = constPool.get(addr);
-            if (tmp.type == OBJECT && tmp.asObject()->type == BUILTIN) {
-                globals->locals[addr] = tmp;
-                globals->num_locals++;
+            if (tmp.type == OBJECT) {
+                switch (tmp.asObject()->type) {
+                    case BUILTIN: 
+                    case MODULE:
+                        globals->locals[addr] = tmp;
+                        globals->num_locals++;
+                    default:
+                        break;
+                }
             }
         }
         warm = true;
         auto addr = constPool.getArgs();
         globals->locals[addr] = constPool.get(addr);
         globals->num_locals++;
-        
     }
     running = true;
 }
@@ -233,6 +238,18 @@ void VM::retProcedure() {
     closeBlock();
 }
 
+void VM::builtIn(StackItem item, int numArgs) {
+    if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
+        PrimFunc fn = item.asObject()->asBuiltin()->func;
+        vector<StackItem> args;
+        for (int i = numArgs; i >= 0; i--) {
+            args.push_back(pop());
+        }
+        push(fn(*this, args));
+        return;
+    }
+}
+
 void VM::invokeMethod(const Instruction& inst) {
     int numArgs = inst.operand[1].asInt()-1;
     int idx = inst.operand[0].asInt();  
@@ -256,7 +273,12 @@ void VM::invokeMethod(const Instruction& inst) {
             ip = close->func.start_ip;
         } else {
             error("Could'nt find a method named "+fieldPart, true);
-        }   
+        }
+    } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == MODULE) {
+        string fieldPart = *(constPool.get(idx).asObject()->strval);
+        Module* m = top(numArgs).asObject()->asModule();
+        StackItem item = m->methods[fieldPart];   
+        builtIn(item, numArgs);
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == LIST) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "push") {
@@ -281,6 +303,13 @@ void VM::invokeMethod(const Instruction& inst) {
             collectionEmpty();
             return;
         }
+        StackItem tmp = constPool.get(constPool.builtIns().at("Maps"));
+        Module* m = tmp.asObject()->asModule();
+        if (m->methods.find(fieldPart) != m->methods.end()) {
+            StackItem item = m->methods[fieldPart];
+            builtIn(item, numArgs);
+            return;
+        }
     } else if (top(numArgs).type == OBJECT && top(numArgs).asObject()->type == STRING) {
         string fieldPart = *(constPool.get(idx).asObject()->strval);
         if (fieldPart == "size") {
@@ -288,19 +317,18 @@ void VM::invokeMethod(const Instruction& inst) {
         } else if (fieldPart == "empty") {
             collectionEmpty();
         }
+        StackItem tmp = constPool.get(constPool.builtIns().at("Strings"));
+        Module* m = tmp.asObject()->asModule();
+        if (m->methods.find(fieldPart) != m->methods.end()) {
+            StackItem item = m->methods[fieldPart];
+            builtIn(item, numArgs);
+            return;
+        }
     } else {
         error("Expected Object, but didnt get one.", true);
     }
     StackItem item = constPool.fetchBuiltIn(idx);
-    if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
-        PrimFunc fn = item.asObject()->asBuiltin()->func;
-        vector<StackItem> args;
-        for (int i = numArgs; i >= 0; i--) {
-            args.push_back(pop());
-        }
-        push(fn(*this, args));
-        return;
-    }
+    builtIn(item, numArgs);
 }
 
 void VM::instantiate(const Instruction& inst) {
@@ -455,6 +483,16 @@ void VM::loadField(const Instruction& inst) {
         auto object = pop().asObject()->object;
         int fidx = object->scope->find(fieldName).addr;
         push(object->fields[fidx]);
+    } else if (top(0).type == OBJECT && top(0).asObject()->type == MODULE) {
+        int idx = inst.operand[0].asInt();    
+        string fieldName = *(constPool.get(idx).asObject()->strval);
+        auto object = top(0).asObject()->asModule();
+        if (object->methods.find(fieldName) == object->methods.end()) {
+            display_err("Pakcage '" + object->name + "' does not contain procedure '" + fieldName);
+        } else {
+            cout<<object->methods[fieldName].toString()<<endl;
+            push(object->methods[fieldName]);
+        }
     }
 }
 
@@ -747,7 +785,7 @@ const Instruction& VM::fetch() {
 }
 void VM::printInstruction(const Instruction& inst) {
     string instrstr = " [0x0"+to_string(inst.op)+"("+instrStr[inst.op]+") ";
-    instrstr += (inst.operand[0].type == NIL ? " - ":inst.operand[0].toString());
+    instrstr += (inst.operand[0].type == NIL ? " - ":(inst.operand[0].toString()+ " "));
     instrstr += (inst.operand[1].type == NIL ? " - ":inst.operand[1].toString()) + "]\n";
     debug_log(instrstr);
 }

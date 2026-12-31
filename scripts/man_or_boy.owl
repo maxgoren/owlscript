@@ -11,11 +11,11 @@ fn A(var k, var x1, var x2, var x3, var x4, var x5) {
     }
     return B(); 
 } 
-let startTime := clock();
+let startTime := System.clock();
 let k := 1;
 while (k < 20) {
     print k + ": ";
     print  A(k, delay(1), delay(-1), delay(-1), delay(1), delay(0)); 
-    println ", finished in " + (clock() - startTime);
+    println ", finished in " + (System.clock() - startTime);
     k++;
 }

@@ -45,7 +45,7 @@ fn mergesortR(let xs, let aux, let l, let r) {
     return merge(xs, aux, l, m, r);
 }
 
-fn sort(let xs) {
+fn mergesort(let xs) {
     let i := 0;
     let aux := [];
     while (i < xs.size()) {

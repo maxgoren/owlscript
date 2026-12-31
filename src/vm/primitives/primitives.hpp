@@ -4,7 +4,7 @@
 #include "../vm.hpp"
 
 void installPrimitive(ScopingST* st, string name, int numArgs, PrimFunc func);
-
+void installModule(ScopingST* st, string pkgName, const vector<tuple<string,int,PrimFunc>>& methods);
 //System functions
 StackItem clock(VM& vm, vector<StackItem> args);
 StackItem readInput(VM& vm, vector<StackItem> args);

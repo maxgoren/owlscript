@@ -7,13 +7,14 @@
 using namespace std;
 
 enum HeapItemType {
-    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, HASHMAP, CLASS, NILPTR
+    STRING, FUNCTION, CLOSURE, BUILTIN, LIST, HASHMAP, CLASS, MODULE, NILPTR
 };
 
-static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "hashmap", "class", "nilptr"};
+static string gcTypeAsStr[] = { "string", "function", "closure", "builtin", "list", "hashmap", "class", "module", "nilptr"};
 
 struct StackItem;
 struct ClassObject;
+struct Module;
 struct HashTable;
 struct Closure;
 struct Function;
@@ -21,13 +22,19 @@ struct Primitive;
 class IndexedList;
 struct GCItem;
 
+
+bool listsEqual(IndexedList* lhs, IndexedList* rhs);
+bool modulesEqual(Module* lhs, Module* rhs);
 string closureToString(Closure* cl);
 string nativeFuncToString(Primitive* fn);
+string moduleToString(Module* m);
 string objectToString(GCItem* item, unordered_set<GCItem*>& seen);
 void freeClosure(Closure* cl);
 void freeBuiltin(Primitive* fn);
 void freeClass(ClassObject* obj);
+void freeModule(Module* m);
 void freeList(IndexedList* list);
+
 
 struct GCItem : GCObject {
     HeapItemType type;
@@ -37,6 +44,7 @@ struct GCItem : GCObject {
         HashTable* dict;
         ClassObject* object;
         Closure* closure;
+        Module* module;
         Primitive* nativefn;
     };
     GCItem(string* s) : GCObject(ITEM), type(STRING), strval(s) { }
@@ -44,6 +52,7 @@ struct GCItem : GCObject {
     GCItem(HashTable* ht) : GCObject(ITEM), type(HASHMAP), dict(ht) { }
     GCItem(Closure* c) : GCObject(ITEM), type(CLOSURE), closure(c) { }
     GCItem(ClassObject* o) : GCObject(ITEM), type(CLASS), object(o) { } 
+    GCItem(Module* m) : GCObject(ITEM), type(MODULE), module(m) { }
     GCItem(Primitive* fn) : GCObject(ITEM), type(BUILTIN), nativefn(fn) { }
     GCItem() : GCObject(ITEM), type(NILPTR) { }
     ~GCItem() { }
@@ -55,6 +64,7 @@ struct GCItem : GCObject {
             case CLASS: object = si.object; break;
             case BUILTIN: nativefn = si.nativefn; break;
             case HASHMAP: dict = si.dict; break;
+            case MODULE: module = si.module; break;
         }
         type = si.type;
         kind = si.kind;
@@ -69,6 +79,7 @@ struct GCItem : GCObject {
                 case CLASS: object = si.object; break;
                 case BUILTIN: nativefn = si.nativefn; break;
                 case HASHMAP: dict = si.dict; break;
+                case MODULE: module = si.module; break;
             }
             type = si.type;
             kind = si.kind;
@@ -81,6 +92,7 @@ struct GCItem : GCObject {
             case STRING: return *(strval);
             case CLOSURE: return closureToString(closure);
             case BUILTIN: return nativeFuncToString(nativefn);
+            case MODULE:  return moduleToString(module);
             case LIST:
             case CLASS: 
             case HASHMAP: {
@@ -107,16 +119,20 @@ struct GCItem : GCObject {
     HashTable* asDict() {
         return dict;
     }
+    Module* asModule() {
+        return module;
+    }
     bool equals(GCItem* rhs) {
         if (type != rhs->type)
             return false;
         switch (type) {
             case STRING: return *strval == *rhs->strval;
-            case LIST: return list == rhs->list;
+            case LIST: return listsEqual(list, rhs->list);
             case CLASS: return object == rhs->object;
             case CLOSURE: return closure == rhs->closure;
             case BUILTIN: return nativefn == rhs->nativefn;
             case HASHMAP: return dict == rhs->dict;
+            case MODULE: return modulesEqual(module,rhs->module);
          }
         return false;
     }

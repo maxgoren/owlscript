@@ -85,9 +85,14 @@ int ConstPool::insert(StackItem item) {
         if (builtins.find(strval) != builtins.end()) {
             return builtins.at(strval);
         }
+    } else if (item.type == OBJECT && item.asObject()->type == MODULE) {
+        strval = item.asObject()->asModule()->name;
+        if (builtins.find(strval) != builtins.end()) {
+            return builtins.at(strval);
+        }        
     } else {
         for (int i = 0; i < n; i++) {
-            if (data[i].equals(item))
+            if (data[i].type != OBJECT && data[i].equals(item))
                 return i;
         }
     }
@@ -99,7 +104,9 @@ int ConstPool::insert(StackItem item) {
         }
     } else if (item.type == OBJECT && item.asObject()->type == BUILTIN) {
         builtins.insert(make_pair(item.asObject()->asBuiltin()->name, addr));
-    }
+    } else if (item.type == OBJECT && item.asObject()->type == MODULE) {
+        builtins.insert(make_pair(item.asObject()->asModule()->name, addr));
+    } 
     return addr;
 }
 

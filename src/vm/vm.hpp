@@ -85,6 +85,7 @@ class VM {
         void binaryOperation(const Instruction& inst);
         void relationOperation(const Instruction& inst);
         void arithmeticOperation(const Instruction& inst);
+        void builtIn(StackItem item, int numArgs);
         void haltvm();
         void printTopOfStack();
         void execute(const Instruction& inst);

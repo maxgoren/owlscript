@@ -1,8 +1,8 @@
 def fileToList(let filename) {
-    let fx := openFile(filename, "r"); 
-    let xx := slurpFile(fx); 
-    closeFile(fx);
-    return split(xx, "\n");
+    let fx := Files.open(filename, "r"); 
+    let xx := Files.slurp(fx); 
+    Files.close(fx);
+    return xx.split("\n");
 }
 
 def countWordsInString(let counts, let str) {
@@ -21,7 +21,7 @@ def countWordFrequency(let filename) {
     let lines := fileToList(filename);
     let counts := [{ }];
     for (line of lines) {
-        let words := split(line, " ");
+        let words := Strings.split(line, " ");
         counts := countWordsInString(counts, words);
     }
     return counts;

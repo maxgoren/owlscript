@@ -1,0 +1,9 @@
+fn succ(let k) {
+      if (k == 0) {
+	return 1;
+      }
+      return 1+succ(k-1);
+}
+
+println [ 1 .. 4 as succ ];
+println succ(succ(2));
