@@ -44,7 +44,6 @@ StackItem matchRE(VM& vm, vector<StackItem> args);
 StackItem findReplace(VM& vm, vector<StackItem> args);
 
 //Data Structures
-StackItem hashTableCreate(VM& vm, vector<StackItem> args);
 StackItem hashTableAddItem(VM& vm, vector<StackItem> args);
 StackItem hashTableGetItem(VM& vm, vector<StackItem> args);
 StackItem hashTableEraseItem(VM& vm, vector<StackItem> args);

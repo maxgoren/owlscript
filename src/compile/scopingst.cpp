@@ -159,25 +159,25 @@ void ScopingST::openFunctionScope(string name, int L1) {
 
 void ScopingST::closeScope() {
     if (currentScope != nullptr && currentScope->getEnclosing() != nullptr) {
-        if (noisey) debug_log("Closed scope.\n");
+        debug_log("Closed scope.\n", noisey);
         currentScope = currentScope->getEnclosing();
     }
 }
 void ScopingST::insert(string name) {
     if (currentScope->find(name) == currentScope->end()) {
         currentScope->insert(name, SymbolTableEntry(name, nextAddr(), depth(currentScope)));
-        if (noisey) debug_log("Inserted: "+name+"\n");
+        debug_log("Inserted: "+name+"\n", noisey);
     } else {
-        if (noisey) debug_log(name+" already exists in current scope\n");
+        debug_log(name+" already exists in current scope\n", noisey);
     }
 }
 void ScopingST::insert(string name, int cpidx) {
     if (currentScope->find(name) == currentScope->end()) {
         int addr = nextAddr();
         currentScope->insert(name, SymbolTableEntry(name,addr, cpidx, FUNCVAR,depth(currentScope)));
-        if (noisey) debug_log("Inserted: "+name+"\n");
+        debug_log("Inserted: "+name+"\n", noisey);
     } else {
-        if (noisey) debug_log(name+" already exists in current scope\n");
+        debug_log(name+" already exists in current scope\n", noisey);
     }
 }
 bool ScopingST::existsInScope(string name) {
@@ -192,7 +192,7 @@ void ScopingST::makeReady(string name) {
         auto t = x->find(name);
         if (t != x->end() && t.isReady == false) {    
             x->find(name).isReady = true;        
-            if (noisey) debug_log("Marked "+name+" as ready\n");
+            debug_log("Marked "+name+" as ready\n", noisey);
             return;
         }
         x = x->getEnclosing();

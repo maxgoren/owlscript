@@ -219,7 +219,7 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
         { "abs", 1, &mathabs }
     });
 
-    installModule(st, "Maps", {
+    installModule(st, "Collections", {
         {"add", 4, &hashTableAddItem},
         {"getAt", 3, &hashTableGetItem},
         {"erase", 3, &hashTableEraseItem},
@@ -227,7 +227,6 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
         {"entrySet", 1, &hashTableEntrySet}
     });
     
-    installPrimitive(st, "Dict", 1, &hashTableCreate);
     IndexedList* nargs = new IndexedList();
     for (string arg : args) {
         nargs->push_back(alloc.alloc(arg));
@@ -235,6 +234,13 @@ void STBuilder::initializePrimitives(ScopingST* st, vector<string> args) {
     int idx = st->getConstPool()->setArgs(StackItem(alloc.alloc(nargs)));
     st->insert("args", idx);
     st->makeReady("args");
+    st->openObjectScope("KVPair");
+    st->insert("key");
+    st->insert("value");
+    st->makeReady("key");
+    st->makeReady("value");
+    st->closeScope();
+    st->makeReady("KVPair");
 }
 void STBuilder::buildSymbolTable(astnode* ast, ScopingST* st) {
     symTable = st;

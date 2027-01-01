@@ -11,3 +11,16 @@ void indent(int d) {
 void debug_log(string str) {
     cout<<str<<flush;
 }
+
+void debug_log(string str, bool show) {
+    if (show) {
+        debug_log(str);
+    }
+}
+
+
+void debug_log(string str, int level, int threshold) {
+    if (level > threshold) {
+        debug_log(str);
+    }
+}

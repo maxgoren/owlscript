@@ -2,12 +2,12 @@ import mergesort;
 
 let a := [];
 let i := 0;
-while (i < 155666) {
-    a.append(random((165536)));
+while (i < 195000) {
+    a.append(random((25000)));
     i++;
 }
-let start := System.clock();
 println "Sort " + a.size() + " items";
+let start := System.clock();
 mergesort(a);
 let time :=  System.clock() - start;
 println time + ", Sorted? " + isSorted(a);

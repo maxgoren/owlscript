@@ -14,3 +14,7 @@ dx.erase("yagota");
 println dx;
 println dx.size();
 println dx.getAt("flee");
+println dx.entrySet();
+for (x of dx.entrySet()) {
+    println "Key: " + x.key + ", Value: " + x.value;
+}

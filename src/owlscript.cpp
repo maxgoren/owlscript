@@ -1,14 +1,12 @@
 #include <iostream>
-#include <cstring>
 #include <vector>
-#include <map>
 #include "compile/compiler.hpp"
 #include "vm/vm.hpp"
 using namespace std;
 
 #define MAJOR_VER     0
-#define MINOR_VER    93
-#define RELEASE_VER  'O'
+#define MINOR_VER    94
+#define RELEASE_VER  'M'
 
 void printVersion() {
     printf("Owlscript v%d.%d%c, (c) 2026 MaxGCoding.com\n", MAJOR_VER, MINOR_VER, RELEASE_VER);

@@ -6,6 +6,11 @@ unsigned const long ITEM_SIZE = sizeof(GCItem);
 unsigned const long GC_MIN_BYTES = (32256 * ITEM_SIZE) + (65536 * AR_SIZE);
 GarbageCollector::GarbageCollector() {
     GC_LIMIT = GC_MIN_BYTES;
+    noisey = false;
+}
+void GarbageCollector::setLoud(bool val) {
+    noisey = val;
+    alloc.setLoud(val);
 }
 
 bool GarbageCollector::ready() {
@@ -113,7 +118,7 @@ void GarbageCollector::sweep() {
     alloc.setLiveItems(nextGen.next, ltn);
     const unsigned long a = (((ltn_ar*AR_SIZE)+((ltn-ltn_ar)*ITEM_SIZE)));
     GC_LIMIT = std::max(GC_MIN_BYTES, 2*a);
-    debug_log(" [GC] "+to_string(frd)+" items freed, "+to_string(ltn)+" still reachable with "+to_string(ltn_ar) + " of them AR's\n");
+    debug_log(" [GC] "+to_string(frd)+" items freed, "+to_string(ltn)+" still reachable with "+to_string(ltn_ar) + " of them AR's\n", noisey);
     run_count++;
 }
 

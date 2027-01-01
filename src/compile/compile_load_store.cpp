@@ -12,16 +12,16 @@ int runtimeDepth(int currDepth, int itemDepth) {
 }
 
 void ByteCodeGenerator::emitLoad(astnode* n, bool isLValue) {
-    if (noisey) debug_log("Compiling ID expression: ");
+    debug_log("Compiling ID expression: ", noisey);
     if (!isLValue) {
         SymbolTableEntry item = symTable.findReady(n->token.getString());
         int depth = runtimeDepth(symTable.depth(), item.depth);
         if (depth == GLOBAL_SCOPE) {
             emit(Instruction(ldglobal, item.addr), n->token.line());
-            if (noisey) debug_log("LDGLOBAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n");
+            debug_log("LDGLOBAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n", noisey);
         } else if (depth == 0) {
             emit(Instruction(ldlocal, item.addr), n->token.line());
-            if (noisey) debug_log("LDLOCAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n");
+            debug_log("LDLOCAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n", noisey);
         } else {
             switch (depth) {
                 case 1: emit(Instruction(ldupval1, item.addr, depth), n->token.line()); break;
@@ -29,7 +29,7 @@ void ByteCodeGenerator::emitLoad(astnode* n, bool isLValue) {
                 default:
                     emit(Instruction(ldupval, item.addr, depth), n->token.line()); //break;
             }
-            if (noisey) debug_log("LDUPVAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n");
+            debug_log("LDUPVAL: " + n->token.getString() + ", scopelevel="+to_string(n->token.scopeLevel()) + ", depth=" + to_string((symTable.depth() - item.depth)) + " (raw): " + to_string(item.depth) + "\n", noisey);
         }
     }
 }
@@ -39,10 +39,10 @@ void ByteCodeGenerator::emitStore(astnode* n) {
     int depth = runtimeDepth(symTable.depth(), item.depth);
     if (depth == GLOBAL_SCOPE) {
         emit(Instruction(stglobal, item.addr), n->token.line());
-        if (noisey) debug_log("STGLOBAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n");
+        debug_log("STGLOBAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n", noisey);
     } else if (depth == 0) {
         emit(Instruction(stlocal, item.addr), n->token.line());
-        if (noisey) debug_log("STLOCAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n");
+        debug_log("STLOCAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n", noisey);
     } else {
         switch (depth) {
             case 1: emit(Instruction(stupval1, item.addr, depth), n->token.line()); break;
@@ -50,7 +50,7 @@ void ByteCodeGenerator::emitStore(astnode* n) {
             default:
                 emit(Instruction(stupval, item.addr, depth), n->token.line()); //break;
         }
-        if (noisey) debug_log("STUPVAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n");
+        debug_log("STUPVAL: " + n->left->token.getString() + ", scopelevel= " + to_string(n->left->token.scopeLevel()) + " depth= " + to_string(item.depth) + "\n", noisey);
     }
 
 }

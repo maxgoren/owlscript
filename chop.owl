@@ -1,0 +1,13 @@
+fn isodd(let q) {
+    return q % 2 != 0;
+}
+
+fn divby35(let q) {
+    return (q % 3 == 0) && (q % 5 == 0);
+}
+
+fn duband(let q) {
+    return q+q+1;
+}
+
+println [ 10 .. 200 if divby35 if isodd as duband into &(let i, let j) -> i+j; ]; 

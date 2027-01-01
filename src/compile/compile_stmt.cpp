@@ -6,7 +6,7 @@ void ByteCodeGenerator::emitReturn(astnode* n) {
 }
 
 void ByteCodeGenerator::emitPrint(astnode* n) {
-    if (noisey) debug_log("Compiling Print Statement: \n");
+    debug_log("Compiling Print Statement: \n", noisey);
     genExpression(n->left, false); 
     emit(Instruction(print), n->token.line());
     if (n->token.getSymbol() == TK_PRINTLN)
@@ -23,7 +23,7 @@ void ByteCodeGenerator::emitBlock(astnode* n) {
 }
 
 void ByteCodeGenerator::emitClassDef(astnode* n) {
-    if (noisey) debug_log("Compiling class Definition: "+n->left->token.getString()+"\n");
+    debug_log("Compiling class Definition: "+n->left->token.getString()+"\n", noisey);
     int L1 = placeHolder(1);
     string name = n->left->token.getString();
     ClassObject* ent = symTable.lookupClass(name);
@@ -96,7 +96,6 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     symTable.openFunctionScope(n->token.getString(), -1);
     int IDX = symTable.lookup("itr").addr;    
     int SEQ = symTable.lookup("clti").addr;
-
     // set up Iterator object
     astnode* itexpr = n->left;
     astnode* listexpr = itexpr->right;
@@ -111,10 +110,8 @@ void ByteCodeGenerator::emitForeach(astnode* n) {
     int L1 = placeHolder(1);
     emitIterAssign(n, IDX, SEQ);
     emit(Instruction(stlocal, symTable.findReady(itexpr->left->token.getString()).addr), n->token.line());       //store data to iterator name
-    
     //whatever code user wants to perform 
     genCode(n->right, false);
-
     //get us ready for next run through
     emitIterUpdate(n, IDX, P1, L1);
     //close scope we opened for loop

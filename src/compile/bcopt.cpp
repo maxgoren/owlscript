@@ -33,9 +33,7 @@ void ByteCodeOptimizer::partitionBlocks(vector<Instruction>& codepage) {
     blockMap.reserve(codepage.size());
     for (int i = 0; i < leader_idx.size()-1; i++) {
         blocks.push_back({i, leader_idx[i], leader_idx[i+1]-1});
-        if (loud) {
-            debug_log(to_string(blocks.back().block_no)+": "+to_string(blocks.back().start_index)+" - "+to_string(blocks.back().end_index)+", "+to_string(funclev) + "\n");
-        }
+        debug_log(to_string(blocks.back().block_no)+": "+to_string(blocks.back().start_index)+" - "+to_string(blocks.back().end_index)+", "+to_string(funclev) + "\n", loud);
         for (int j = blocks.back().start_index; j <= blocks.back().end_index; j++) {
             switch (codepage[j].op) {
                 case defstruct:
@@ -163,13 +161,11 @@ void ByteCodeOptimizer::dfs(BasicBlock* block, int d, set<BasicBlock*>& seen) {
     rpo.push_front(block);
 }
 void ByteCodeOptimizer::visit_dfs(BasicBlock* block, set<BasicBlock*>& seen) {
-    if (loud)
-        debug_log("DFS: \n");
+    debug_log("DFS: \n", loud);
     rpo.clear();
     seen.clear();
     dfs(block, 0, seen);
-    if (loud)
-        debug_log("-----------\n");
+    debug_log("-----------\n", loud);
 }
 void ByteCodeOptimizer::scheduleInstructions(vector<Instruction>& codepage, ScopingST& st) {
     vector<int> idx_old_to_new(codepage.size(), 0);
@@ -303,9 +299,7 @@ void ByteCodeOptimizer::peepholePass(vector<Instruction>& reordered, ScopingST& 
             }
         }
     }
-    if (loud) {
-        debug_log("De-NOP & First Re-Target Pass:\n");
-    }
+    debug_log("De-NOP & First Re-Target Pass:\n", loud);
     removeNopsAndRenumber(reordered, st, idxmap);
 }
 void ByteCodeOptimizer::removeNopsAndRenumber(vector<Instruction>& reordered, ScopingST& st, vector<int>& idx_old_to_new) {
@@ -316,17 +310,13 @@ void ByteCodeOptimizer::removeNopsAndRenumber(vector<Instruction>& reordered, Sc
         if (reordered[i].op == jump || reordered[i].op == brf) {
             int newTarget = idx_old_to_new[reordered[i].operand[0].asInt()];
             if (newTarget != i+1) {
-                if (loud) {
-                    debug_log("Re-targeting @ "+to_string(i)+" From "+reordered[i].operand[0].toString()+" to "+to_string(newTarget) + "\n");
-                }
+                debug_log("Re-targeting @ "+to_string(i)+" From "+reordered[i].operand[0].toString()+" to "+to_string(newTarget) + "\n", loud);
                 reordered[i].operand[0].setInt(newTarget);
             }
         }
         final_order[i] = j;
         if (reordered[i].op == nop) {
-            if (loud) {
-                debug_log("Removing NOP @ " + to_string(i) + "\n");
-            }
+            debug_log("Removing NOP @ " + to_string(i) + "\n", loud);
             i++;
             didnop = true;
         } else {
@@ -338,9 +328,7 @@ void ByteCodeOptimizer::removeNopsAndRenumber(vector<Instruction>& reordered, Sc
         reordered.resize(j);
         final_order.resize(j);
         retargetConstPoolObjects(st.getConstPool(), idx_old_to_new, final_order);
-        if (loud) {
-            debug_log("\nRetarget Pass:\n---------------\n");
-        }
+        debug_log("\nRetarget Pass:\n---------------\n", loud);
         removeNopsAndRenumber(reordered, st, final_order);
     }
 }
@@ -352,7 +340,7 @@ int ByteCodeOptimizer::getNewAddr(int idx, const vector<int>& idx_old_to_new, co
         }
         debug_log(to_string(idx) + " Failed At second indirection.\n");
     }
-    return final[idx_old_to_new[idx]];//idx;
+    return final[idx_old_to_new[idx]];
 }
 void ByteCodeOptimizer::retargetConstPoolObjects(ConstPool* cp, const vector<int>& idx_old_to_new, const vector<int>& final) {
     for (int i = 1; i <= cp->size(); i++) {

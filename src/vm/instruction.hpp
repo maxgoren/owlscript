@@ -11,20 +11,24 @@ enum VMInstruction {
     stupval, stfield,
     ldupval1,ldupval2,
     stupval1,stupval2, 
-    stidx, dup,
-    tcall, call, retval, 
-    entblk, retblk, file_open,file_close,
-    jump, brf, incr, decr, inclocal, incglobal, incupval, declocal, decglobal, decupval, floorval, sqrtval, toint,
-    binop, unop, defun, retfun, mkclosure, invoke_method,
-    defstruct,endstruct, mkstruct, popstack, mkrange,
-    mklist, list_append, list_push, list_len,
-    list_pop, mkhmap, hmap_fast_insert, print, newline, nop, halt
+    stidx, dup, popstack,
+    tcall, call, retval, entblk, retblk, 
+    jump, brf, incr, decr, inclocal, incglobal, incupval, 
+    declocal, decglobal, decupval, floorval, sqrtval,
+    binop, unop, defun, retfun, invoke_method,
+    defstruct,endstruct, mkclosure, mkstruct, mkrange,
+    mklist, mkhmap, list_append, list_push, list_len,
+    list_pop, hmap_fast_insert, print, newline, nop, halt
 };
 
-static const string instrStr[] = { "ldrand", "ldconst", "ldfield", "ldidx", "ldglobal", "ldlocal", "ldupval", "ldaddr", 
-                     "stglobal", "stlocal", "stupval", "stfield", "ldupval1","ldupval2","stupval1","stupval2", "stidx", "dup", "tcall", "call", "retval", "entblk", "retblk", "fopen", "fclose",
-                     "jump", "brf", "incr", "decr","inclocal", "incglobal", "incupval", "declocal", "decglobal", "decupval", "floorval","sqrtval","toint", "binop", "unop","defun", "retfun", "mkclosure", "invoke", "defstruct", "endstruct", "mkstruct", 
-                     "popstack","mkrange", "mklist", "list_append", "list_push", "list_len", "list_pop", "mkhmap", "dict_fast_insert", "print", "newline", "nop", "halt"};
+static const string instrStr[] = { 
+                     "ldrand", "ldconst", "ldfield", "ldidx", "ldglobal", "ldlocal", "ldupval", "ldaddr", 
+                     "stglobal", "stlocal", "stupval", "stfield", "ldupval1","ldupval2","stupval1","stupval2", "stidx", 
+                     "dup", "popstack", "tcall", "call", "retval", "entblk", "retblk", "jump", "brf", 
+                     "incr", "decr","inclocal", "incglobal", "incupval", "declocal", "decglobal", "decupval", 
+                     "floorval","sqrtval", "binop", "unop",
+                     "defun", "retfun", "invoke", "defstruct", "endstruct", "mkclosure", "mkstruct", "mkrange", "mklist", "mkhmap", 
+                     "list_append", "list_push", "list_len", "list_pop", "dict_fast_insert", "print", "newline", "nop", "halt"};
 
 enum VMOperators {
     VM_ADD = 1, VM_SUB = 2, VM_MUL = 3, VM_DIV = 4, 

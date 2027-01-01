@@ -25,13 +25,13 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             return retval;
         } else if (object->type == HASHMAP) {
             seen.insert(object);
-            string ret = "(hashmap) {\n";
+            string ret = "(hashmap) { ";
             auto m = object->asDict()->iter(); 
             while (!m.done()) {
                 if (m.get().getKey().type == OBJECT && m.get().getKey().objval->type != HASHMAP) {
-                    ret += "\t\"" + m.get().getKey().toString();
+                    ret += "\"" + m.get().getKey().toString();
                     if (seen.find(m.get().getValue().asObject()) == seen.end() || m.get().getValue().asObject()->type == STRING) {
-                        ret += "\" -> " + objectToString(m.get().getValue().asObject(), seen) + "\n";
+                        ret += "\" -> " + objectToString(m.get().getValue().asObject(), seen);
                     }
                 }
                 m.next();
@@ -67,7 +67,7 @@ string objectToString(GCItem* object, unordered_set<GCItem*>& seen) {
             return str;
         }
     } else if (object->type == MODULE) {
-        return "(Module) " + object->asModule()->name;
+        return moduleToString(object->module);
     }
     return "";
 }

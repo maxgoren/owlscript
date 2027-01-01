@@ -9,7 +9,7 @@ void ByteCodeGenerator::emitBinaryOperator(astnode* n) {
             emitFieldAccess(n->left, true);
         } else {
             emitLoad(n->left, true);
-            if (noisey) debug_log("Step three: emit appropriate store instructioin\n");
+            debug_log("Step three: emit appropriate store instructioin\n", noisey);
             emitStore(n);
         }
     } else if (n->token.getSymbol() == TK_ASSIGN_SUM || n->token.getSymbol() == TK_ASSIGN_DIFF) {
@@ -19,8 +19,7 @@ void ByteCodeGenerator::emitBinaryOperator(astnode* n) {
         genCode(n->left, true);
         emitStore(n);
     } else {
-        if (noisey) debug_log("Compiling BinOp: "+n->token.getString()+"\n");
-        
+        debug_log("Compiling BinOp: "+n->token.getString()+"\n", noisey);
         genCode(n->left,  false);
         genCode(n->right, false);
         switch (n->token.getSymbol()) {
@@ -97,7 +96,7 @@ void ByteCodeGenerator::emitRangeExpr(astnode* n) {
 }
 
 void ByteCodeGenerator::emitConstant(astnode* n) {
-    if (noisey) debug_log("Compiling Constant: "+n->token.getString()+"\n");
+    debug_log("Compiling Constant: "+n->token.getString()+"\n", noisey);
     switch (n->token.getSymbol()) {
         case TK_NUM:    {
             emit(Instruction(ldconst, StackItem(stod(n->token.getString()))), n->token.line());  

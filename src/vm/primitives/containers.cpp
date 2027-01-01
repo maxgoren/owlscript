@@ -3,9 +3,6 @@
 #include "../ds/hashtable.hpp"
 #include "../alloc.hpp"
 
-StackItem hashTableCreate(VM& vm, vector<StackItem> args) {
-    return StackItem(alloc.alloc(new HashTable(3)));
-}
 
 StackItem hashTableAddItem(VM& vm, vector<StackItem> args) {
     auto table = args.back(); args.pop_back();
@@ -30,10 +27,17 @@ StackItem hashTableEntrySet(VM& vm, vector<StackItem> args) {
     auto ht = obj->asDict();
     IndexedList* il = new IndexedList();
     for (auto itr = ht->iter(); !itr.done(); itr.next()) {
-        IndexedList* kl = new IndexedList();
-        kl->push_back(itr.get().getKey());
-        kl->push_back(itr.get().getValue());
-        il->push_back(alloc.alloc(kl));
+        //IndexedList* kl = new IndexedList();
+        BlockScope* bs = new BlockScope(nullptr, "KVPair");
+        bs->insert("key", SymbolTableEntry("key", 1, 0, true));
+        bs->insert("value", SymbolTableEntry("value", 2, 0, true));
+        ClassObject* kvp = new ClassObject("KVPair", bs);
+        kvp->instantiated = true;
+        kvp->fields[1] = itr.get().getKey();
+        kvp->fields[2] = itr.get().getValue();
+        //kl->push_back(itr.get().getKey());
+        //kl->push_back(itr.get().getValue());
+        il->push_back(alloc.alloc(kvp));
     }
     return StackItem(alloc.alloc(il));
     

@@ -28,9 +28,7 @@ void ByteCodeGenerator::optimize() {
 vector<Instruction> ByteCodeGenerator::compile(astnode* n, CompilerState& cs, bool isImport, bool doOpt, vector<string> args) {
     cs = BUILD_ST;
     if (!symTable.existsInScope("file_open")) {
-        if (noisey) {
-            debug_log("Initializing Built-in functions.\n");
-        }
+        debug_log("Initializing Built-in functions.\n", noisey);
         sr.initializePrimitives(&symTable, args);
     }
     sr.buildSymbolTable(n, &symTable);

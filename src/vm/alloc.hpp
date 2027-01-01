@@ -9,6 +9,7 @@ using namespace std;
 class GCAllocator {
     private:
         friend class GarbageCollector;
+        bool noisey;
         int live_count;
         int free_ar_count;
         int item_free_count;
@@ -38,6 +39,7 @@ class GCAllocator {
             live_count = 0;
             free_ar_count = 137;
             item_free_count = 0;
+            noisey = false;
             live_items = nullptr;
             item_free_list = nullptr;
             ar_free_list = nullptr;
@@ -72,7 +74,7 @@ class GCAllocator {
                 ar_free_list = (ActivationRecord*)ar_free_list->next;
                 delete m;
             }
-            debug_log(" [GC] Final Sweep: "+to_string(l)+" live items freed, and "+to_string(fa+f)+" free list items.\n");
+            debug_log(" [GC] Final Sweep: "+to_string(l)+" live items freed, and "+to_string(fa+f)+" free list items.\n", noisey);
         }
         void recycle(ActivationRecord* ar) {
             if (ar == nullptr)
@@ -228,6 +230,9 @@ class GCAllocator {
         }
         GCObject* getLiveItems() {
             return live_items;
+        }
+        void setLoud(bool val) {
+            noisey = val;
         }
         void setLiveItems(GCObject* objects, int len) {
             live_items = objects;

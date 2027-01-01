@@ -7,7 +7,10 @@
 void VM::init(const vector<Instruction>& cp, int verbosity) {
     codePage = cp;
     if (ip > 0) ip -= 1;
-    verbLev = verbosity;
+    if (verbosity != verbLev) {
+        verbLev = verbosity;
+        collector.setLoud(verbosity > 0);
+    }
     if (warm == false) {
         for (auto [name, addr] : constPool.builtIns()) {
             auto tmp = constPool.get(addr);
@@ -303,7 +306,7 @@ void VM::invokeMethod(const Instruction& inst) {
             collectionEmpty();
             return;
         }
-        StackItem tmp = constPool.get(constPool.builtIns().at("Maps"));
+        StackItem tmp = constPool.get(constPool.builtIns().at("Collections"));
         Module* m = tmp.asObject()->asModule();
         if (m->methods.find(fieldPart) != m->methods.end()) {
             StackItem item = m->methods[fieldPart];
@@ -488,7 +491,7 @@ void VM::loadField(const Instruction& inst) {
         string fieldName = *(constPool.get(idx).asObject()->strval);
         auto object = top(0).asObject()->asModule();
         if (object->methods.find(fieldName) == object->methods.end()) {
-            display_err("Pakcage '" + object->name + "' does not contain procedure '" + fieldName);
+            display_err("Package '" + object->name + "' does not contain procedure '" + fieldName);
         } else {
             cout<<object->methods[fieldName].toString()<<endl;
             push(object->methods[fieldName]);

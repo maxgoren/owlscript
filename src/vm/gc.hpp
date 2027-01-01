@@ -59,8 +59,10 @@ class GarbageCollector {
         void markRoots(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool);
         unsigned long GC_LIMIT;
         unsigned long run_count;
+        bool noisey;
     public:
         GarbageCollector();
+        void setLoud(bool v);
         bool ready();
         int runCount();
         void run(ActivationRecord* callstk, StackItem opstk[], int sp, ConstPool* constPool);
